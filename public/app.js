@@ -178,55 +178,54 @@ function renderFunnelChart(data) {
   const host = document.getElementById('funnel-chart');
   if (!host) return;
   const g = data.global;
-  const maxLog = Math.log10(Math.max(10, g.totalRealWorldMarketCapUsd));
-  const benchCount = g.tradfiBenchmarkedCount || 39;
-  const stages = [
-    {
-      step: `01 · TRADFI REAL-WORLD MCAP (${benchCount} BLUE-CHIP BENCHMARKS)`,
-      val: fmtUsd(g.totalRealWorldMarketCapUsd),
-      sub: `${(100 - g.tokenizedOfRealWorldPct).toFixed(3)}% Untokenized TAM`,
-      ratio: 1,
-      fill: '#eab308',
-      labelColor: '#eab308',
-    },
-    {
-      step: `02 · GLOBAL TOKENIZED RWA (${g.trackedCount} ASSETS ALL CHAINS)`,
-      val: fmtUsd(g.totalIssuedMarketCapUsd),
-      sub: `${g.tokenizedOfRealWorldPct.toFixed(4)}% of TradFi`,
-      ratio: Math.max(0.28, Math.log10(Math.max(10, g.totalIssuedMarketCapUsd)) / maxLog),
-      fill: '#38bdf8',
-      labelColor: '#38bdf8',
-    },
-    {
-      step: `03 · SOLANA ONCHAIN CAPTURE (${g.activeIssuersCount} ACTIVE SPL MINTS)`,
-      val: fmtUsd(g.totalSolanaMarketCapUsd),
-      sub: `${g.stockAbsorptionPct.toFixed(2)}% of Global RWA · ${fmtUsd(g.totalSolanaLiquidityUsd)} DEX Liq`,
-      ratio: Math.max(0.18, Math.log10(Math.max(10, g.totalSolanaMarketCapUsd)) / maxLog),
-      fill: '#14F195',
-      labelColor: '#14F195',
-    },
-  ];
+  const zoomX = g.totalIssuedMarketCapUsd > 0
+    ? Math.round(g.totalRealWorldMarketCapUsd / g.totalIssuedMarketCapUsd)
+    : 1;
+  const solCells = Math.max(1, Math.min(100, Math.round(g.stockAbsorptionPct)));
+  const otherRwaUsd = Math.max(0, g.totalIssuedMarketCapUsd - g.totalSolanaMarketCapUsd);
 
-  const rows = stages
-    .map((s) => {
-      const pctW = Math.round(s.ratio * 100);
-      return `
-      <div class="funnel-row">
-        <div class="funnel-row-head">
-          <span class="funnel-step" style="color:${s.labelColor}">${s.step}</span>
-          <div class="funnel-nums">
-            <span class="funnel-amount">${s.val}</span>
-            <span class="funnel-meta">${s.sub}</span>
-          </div>
-        </div>
-        <div class="funnel-track">
-          <div class="funnel-fill" style="width:${pctW}%;background:${s.fill}"></div>
-        </div>
-      </div>`;
-    })
-    .join('');
+  // Stage 1: 100 cells = 100% TradFi ocean (99 yellow untokenized + 1 highlighted sky-blue micro-cell = ALL tokenized RWAs)
+  const tradfiCells = Array.from({ length: 100 }, (_, i) =>
+    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Tokenized RWAs: ${fmtUsd(g.totalIssuedMarketCapUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)` : 'Untokenized TradFi Market Cap'}"></span>`
+  ).join('');
 
-  host.innerHTML = `<div class="funnel-bars" role="img" aria-label="3-Stage TradFi to Solana Funnel">${rows}</div>`;
+  // Stage 2 (Zoomed In): 100 cells = 100% Global Tokenized RWAs (solCells green = Solana, rest sky-blue = Other Chains)
+  const rwaCells = Array.from({ length: 100 }, (_, i) =>
+    `<span class="w-cell ${i < solCells ? 'solana' : 'rwa-other'}" title="${i < solCells ? `Solana Onchain: ${fmtUsd(g.totalSolanaMarketCapUsd)} (${g.stockAbsorptionPct.toFixed(2)}%)` : `Other Chains: ${fmtUsd(otherRwaUsd)}`}"></span>`
+  ).join('');
+
+  host.innerHTML = `
+  <div class="microscope-grid" role="img" aria-label="Microscope zoom from TradFi Real-World Mcap to Global Tokenized RWA and Solana capture">
+    <div class="waffle-stage">
+      <div class="waffle-head">
+        <span class="waffle-title" style="color:#8b929e">01 · TRADFI REAL-WORLD OCEAN</span>
+        <span class="waffle-total">${fmtUsd(g.totalRealWorldMarketCapUsd)}</span>
+      </div>
+      <div class="waffle-matrix">${tradfiCells}</div>
+      <div class="waffle-legend">
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#3a4250"></span>Untokenized: ${(100 - g.tokenizedOfRealWorldPct).toFixed(3)}%</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized: ${fmtUsd(g.totalIssuedMarketCapUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)</span>
+      </div>
+    </div>
+
+    <div class="zoom-bridge" aria-hidden="true">
+      <span class="zoom-factor">${zoomX.toLocaleString('en-US')}× ZOOM</span>
+      <span class="zoom-arrow">⟶</span>
+      <span class="zoom-sub">into ${fmtUsd(g.totalIssuedMarketCapUsd)}</span>
+    </div>
+
+    <div class="waffle-stage">
+      <div class="waffle-head">
+        <span class="waffle-title" style="color:#14F195">02 · INSIDE TOKENIZED RWAS (SOLANA SHARE)</span>
+        <span class="waffle-total">${fmtUsd(g.totalSolanaMarketCapUsd)}</span>
+      </div>
+      <div class="waffle-matrix">${rwaCells}</div>
+      <div class="waffle-legend">
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>Solana: ${g.stockAbsorptionPct.toFixed(2)}% (${solCells}/100)</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Other Chains: ${(100 - g.stockAbsorptionPct).toFixed(2)}%</span>
+      </div>
+    </div>
+  </div>`;
 }
 
 function renderVerdictChart(data) {
