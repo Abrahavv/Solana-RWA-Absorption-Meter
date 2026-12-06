@@ -2,6 +2,7 @@
 .env.local
 .agents/
 Coingecko API/
+frontend/
 .vercel
 node_modules
 .DS_Store

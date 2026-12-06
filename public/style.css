@@ -914,6 +914,90 @@ tr.issuer-drawer-row td {
   gap: 8px;
 }
 
+.is-loading .index-value,
+.is-loading .kpi-val,
+.is-loading .headline-text {
+  color: transparent;
+  background: var(--bg-hover);
+  border-radius: 4px;
+  animation: skelPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes skelPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}
+
+.funnel-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.funnel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.funnel-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.funnel-step {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.funnel-nums {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.funnel-amount {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.funnel-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.funnel-track {
+  width: 100%;
+  height: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.funnel-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.chart-bar-group {
+  cursor: pointer;
+}
+
+.chart-bar-group:hover .chart-bar-bg {
+  fill: #242a36;
+}
+
 .toast {
   position: fixed;
   bottom: 20px;
@@ -936,6 +1020,47 @@ tr.issuer-drawer-row td {
   .hero-top, .verdict-grid, .charts-grid, .hero-kpis {
     grid-template-columns: 1fr;
   }
+  .masthead {
+    padding: 24px 0 20px;
+  }
   .masthead-title { font-size: 28px; }
   .index-value { font-size: 44px; }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0 14px 40px;
+  }
+  .hero, .chart-panel {
+    padding: 16px;
+  }
+  .masthead-title { font-size: 24px; }
+  .masthead-sub { font-size: 13.5px; }
+  .masthead-actions {
+    width: 100%;
+  }
+  .masthead-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .radar-controls {
+    width: 100%;
+  }
+  .search-input, .sort-select {
+    width: 100%;
+  }
+  .filters {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .filter-btn {
+    white-space: nowrap;
+  }
+  tr.issuer-drawer-row td {
+    padding: 12px 14px;
+  }
+  .modal-box {
+    padding: 16px;
+  }
 }

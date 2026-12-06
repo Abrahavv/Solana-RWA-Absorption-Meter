@@ -207,25 +207,26 @@ function renderFunnelChart(data) {
     },
   ];
 
-  const w = 1100;
-  const barMax = 680;
-  const rowH = 44;
-  const h = stages.length * rowH + 10;
-
   const rows = stages
-    .map((s, i) => {
-      const y = 6 + i * rowH;
-      const bw = Math.round(s.ratio * barMax);
+    .map((s) => {
+      const pctW = Math.round(s.ratio * 100);
       return `
-      <text x="0" y="${y + 14}" fill="${s.labelColor}" font-size="11" font-weight="600" font-family="JetBrains Mono,monospace">${s.step}</text>
-      <rect x="0" y="${y + 20}" width="${barMax}" height="10" rx="3" fill="#0d0f13" stroke="#1c2028" stroke-width="1"/>
-      <rect x="0" y="${y + 20}" width="${bw}" height="10" rx="3" fill="${s.fill}"/>
-      <text x="${barMax + 20}" y="${y + 27}" fill="#ffffff" font-size="17" font-weight="700" font-family="JetBrains Mono,monospace">${s.val}</text>
-      <text x="${w}" y="${y + 26}" text-anchor="end" fill="#8b929e" font-size="11.5" font-family="JetBrains Mono,monospace">${s.sub}</text>`;
+      <div class="funnel-row">
+        <div class="funnel-row-head">
+          <span class="funnel-step" style="color:${s.labelColor}">${s.step}</span>
+          <div class="funnel-nums">
+            <span class="funnel-amount">${s.val}</span>
+            <span class="funnel-meta">${s.sub}</span>
+          </div>
+        </div>
+        <div class="funnel-track">
+          <div class="funnel-fill" style="width:${pctW}%;background:${s.fill}"></div>
+        </div>
+      </div>`;
     })
     .join('');
 
-  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-Stage TradFi to Solana Funnel">${rows}</svg>`;
+  host.innerHTML = `<div class="funnel-bars" role="img" aria-label="3-Stage TradFi to Solana Funnel">${rows}</div>`;
 }
 
 function renderVerdictChart(data) {
@@ -325,11 +326,14 @@ function renderAbsorptionChart() {
       const valText = isStock ? fmtUsd(a.solanaMarketCapUsd) : fmtUsd(a.solanaVolume24hUsd);
       const barColor = a.untapped ? '#565d6a' : '#14F195';
       return `
-      <text x="0" y="${y + 15}" fill="#ffffff" font-size="11.5" font-weight="600" font-family="JetBrains Mono,monospace">${a.ticker}</text>
-      <rect x="${barX}" y="${y + 5}" width="${barMaxW}" height="12" rx="3" fill="#181c24"/>
-      <rect x="${barX}" y="${y + 5}" width="${w.toFixed(1)}" height="12" rx="3" fill="${barColor}"/>
-      <text x="${barX + barMaxW + 10}" y="${y + 15}" fill="#ffffff" font-size="11" font-family="JetBrains Mono,monospace">${pct.toFixed(1)}%</text>
-      <text x="${width}" y="${y + 15}" text-anchor="end" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">${valText}</text>`;
+      <g class="chart-bar-group" data-chart-id="${a.id}">
+        <title>${a.ticker} (${a.name}): ${pct.toFixed(2)}% Solana share · ${valText} — Click to inspect issuers</title>
+        <text x="0" y="${y + 15}" fill="#ffffff" font-size="11.5" font-weight="600" font-family="JetBrains Mono,monospace">${a.ticker}</text>
+        <rect class="chart-bar-bg" x="${barX}" y="${y + 5}" width="${barMaxW}" height="12" rx="3" fill="#181c24"/>
+        <rect x="${barX}" y="${y + 5}" width="${w.toFixed(1)}" height="12" rx="3" fill="${barColor}"/>
+        <text x="${barX + barMaxW + 10}" y="${y + 15}" fill="#ffffff" font-size="11" font-family="JetBrains Mono,monospace">${pct.toFixed(1)}%</text>
+        <text x="${width}" y="${y + 15}" text-anchor="end" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">${valText}</text>
+      </g>`;
     })
     .join('');
 
@@ -659,6 +663,17 @@ document.getElementById('asset-rows').addEventListener('click', (e) => {
   }
 });
 
+document.getElementById('absorption-chart').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-chart-id]');
+  if (!g || !state.data) return;
+  const id = g.dataset.chartId;
+  state.showAll = true;
+  state.expandedId = id;
+  renderTable();
+  const row = document.querySelector(`tr[data-row-id="${CSS.escape(id)}"]`);
+  if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 // Media Studio Modal handlers
 document.getElementById('modal-close').addEventListener('click', () => {
   document.getElementById('card-modal').hidden = true;
@@ -699,9 +714,11 @@ async function init() {
     const res = await fetch('/api/rwa');
     if (!res.ok) throw new Error(`API ${res.status}`);
     state.data = await res.json();
+    document.getElementById('app-main')?.classList.remove('is-loading');
     renderHero(state.data);
     renderTable();
   } catch (err) {
+    document.getElementById('app-main')?.classList.remove('is-loading');
     document.getElementById('editorial-headline').textContent = `Failed to load live data: ${err.message}`;
   }
 }
