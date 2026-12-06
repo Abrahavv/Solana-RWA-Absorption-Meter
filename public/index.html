@@ -8,9 +8,10 @@
   <meta property="og:title" content="Solana RWA Absorption Meter" />
   <meta property="og:description" content="TradFi Real-World Mcap vs. Global Tokenized RWAs vs. Solana Multi-Issuer DEX Liquidity." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="/og-card.png" />
+  <meta property="og:url" content="https://srwaabs.vercel.app/" />
+  <meta property="og:image" content="https://srwaabs.vercel.app/og-card.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="/og-card.png" />
+  <meta name="twitter:image" content="https://srwaabs.vercel.app/og-card.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -112,7 +113,7 @@
             <p id="methodology-note" class="methodology-note"></p>
           </div>
           <div class="verdict-visual">
-            <span class="eyebrow">SOLANA ISSUER SHARE (24H VOLUME)</span>
+            <span class="eyebrow" id="verdict-chart-title">SOLANA ISSUER SHARE (24H VOLUME)</span>
             <div id="verdict-chart" class="svg-host"></div>
           </div>
         </div>
@@ -159,9 +160,9 @@
             </select>
             <div class="filters" role="tablist" aria-label="Asset category filter">
               <button class="filter-btn active" data-cat="all" type="button" id="filter-all-btn">All</button>
-              <button class="filter-btn" data-cat="stock" type="button">Stocks</button>
-              <button class="filter-btn" data-cat="etf" type="button">ETFs</button>
-              <button class="filter-btn" data-cat="commodity" type="button">Commodities</button>
+              <button class="filter-btn" data-cat="stock" type="button" id="filter-stock-btn">Stocks</button>
+              <button class="filter-btn" data-cat="etf" type="button" id="filter-etf-btn">ETFs</button>
+              <button class="filter-btn" data-cat="commodity" type="button" id="filter-commodity-btn">Commodities</button>
             </div>
           </div>
         </div>
@@ -170,10 +171,10 @@
           <table>
             <thead>
               <tr>
-                <th>Asset / Solana Issuers</th>
-                <th id="th-absorption">Solana Absorption (24H)</th>
-                <th>7D Trend</th>
-                <th>Real Liquidity / TradFi TAM</th>
+                <th>Asset / Solana Issuers <span class="th-hint">(click row to expand)</span></th>
+                <th id="th-absorption" class="sortable" data-sort="absorption">Solana Absorption (24H) ↕</th>
+                <th>7D / 24H Trend</th>
+                <th class="sortable" data-sort="liq">Real Liquidity / TradFi TAM ↕</th>
                 <th class="right">Media Card</th>
               </tr>
             </thead>
@@ -181,6 +182,9 @@
               <tr><td colspan="5" class="loading-cell mono">Fetching CoinGecko RWA &amp; multi-issuer Solana pools...</td></tr>
             </tbody>
           </table>
+          <div id="table-more-bar" class="table-more-bar" hidden>
+            <button id="btn-toggle-all" class="btn" type="button">Show All RWAs</button>
+          </div>
         </div>
       </section>
     </main>
@@ -192,6 +196,28 @@
       </span>
       <span class="mono muted">TargetsFi × Solana Mainnet Multi-Issuer Index</span>
     </footer>
+  </div>
+
+  <div id="card-modal" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">LIVE MEDIA STUDIO · 1200×630</span>
+          <h3 id="modal-title" class="modal-title">Share Live RWA Card</h3>
+        </div>
+        <button id="modal-close" class="btn btn-xs" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-preview">
+        <img id="modal-img" src="/api/card.svg" alt="Card preview" width="1200" height="630" />
+      </div>
+      <p class="modal-tip mono">Step 1: Click <strong>Copy PNG Image</strong> · Step 2: Click <strong>Open X</strong> and press <strong>Ctrl+V</strong> to attach the card.</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="modal-copy-png" type="button">1. Copy PNG Image</button>
+        <button class="btn btn-primary" id="modal-open-x" type="button"><img src="/xcom.svg" alt="" class="icon-x icon-x-dark" aria-hidden="true" />2. Open X Composer</button>
+        <button class="btn" id="modal-download-png" type="button">Download .PNG</button>
+        <button class="btn" id="modal-copy-embed" type="button">Copy Substack &lt;img&gt;</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

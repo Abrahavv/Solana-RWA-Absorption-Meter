@@ -4,6 +4,7 @@
 
 | | |
 | --- | --- |
+| **Live App** | https://srwaabs.vercel.app |
 | **Track** | Long Tail: Analytics, Data & Media with CoinGecko Data |
 | **Built by** | **TargetsFi** (`targetsfi`) |
 | **Coverage** | **91 RWAs** · **203 Verified Solana SPL Mints** (`xStocks`, `Backpack Securities`, `Ondo`, `Securitize`, `Tether Gold`, `PAX Gold`) |
@@ -20,6 +21,10 @@
 ---
 
 ## For Judges: Verify in 60 Seconds
+
+- **Live Production App:** https://srwaabs.vercel.app
+- **Live JSON API (5-min Edge Cache):** https://srwaabs.vercel.app/api/rwa
+- **Live Embeddable SVG Card:** https://srwaabs.vercel.app/api/card.svg · https://srwaabs.vercel.app/api/card.svg?asset=nvda
 
 ```bash
 # 1. Configure your CoinGecko Analyst/Pro API key (never exposed to browser)
@@ -166,10 +171,10 @@ node server.mjs
 
 ```html
 <!-- Global Index Card -->
-<img src="https://your-deployment.vercel.app/api/card.svg" alt="Solana RWA Absorption Meter" width="1200" height="630" />
+<img src="https://srwaabs.vercel.app/api/card.svg" alt="Solana RWA Absorption Meter" width="1200" height="630" />
 
 <!-- Single-Asset Card (All-Time Mcap Mode) -->
-<img src="https://your-deployment.vercel.app/api/card.svg?asset=nvda&mode=stock" alt="NVDA Solana RWA Absorption" width="1200" height="630" />
+<img src="https://srwaabs.vercel.app/api/card.svg?asset=nvda&mode=stock" alt="NVDA Solana RWA Absorption" width="1200" height="630" />
 ```
 
 ---

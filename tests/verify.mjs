@@ -55,15 +55,21 @@ async function main() {
   assert.ok(data.global.totalSolanaMarketCapUsd > 10_000_000, 'Expected >$10M Solana Mcap');
   assert.ok(data.issuerBreakdown.length >= 4, 'Expected >=4 issuers in breakdown');
   assert.ok(data.headline.length > 40, 'Headline too short');
+  assert.ok(data.headlineStock && data.headlineStock.length > 40, 'Stock headline missing');
   passed++;
 
-  // 4. SVG Card integrity (global, stock, asset)
-  for (const [asset, mode] of [[null, 'flow'], [null, 'stock'], ['nvda', 'flow'], ['aapl', 'stock']]) {
-    const svg = renderCardSvg(data, asset, mode);
-    assert.ok(svg.startsWith('<svg '), `Invalid SVG start for ${asset}/${mode}`);
-    assert.ok(svg.includes('Data powered by CoinGecko API'), `Missing CoinGecko attribution for ${asset}/${mode}`);
-    assert.ok(svg.includes('TargetsFi'), `Missing TargetsFi brand for ${asset}/${mode}`);
-    assert.ok(!svg.includes('TargesFi'), `Typo TargesFi found in ${asset}/${mode}`);
+  // 4. SVG Card integrity across ALL 91 RWAs (zero "TradFi $0", valid attribution)
+  for (const mode of ['flow', 'stock']) {
+    const gSvg = renderCardSvg(data, null, mode);
+    assert.ok(gSvg.startsWith('<svg '), `Invalid global SVG (${mode})`);
+    assert.ok(gSvg.includes('Data powered by CoinGecko API'), `Missing CG attribution (${mode})`);
+    assert.ok(gSvg.includes('TargetsFi'), `Missing TargetsFi (${mode})`);
+  }
+  for (const a of data.assets) {
+    const svg = renderCardSvg(data, a.id, 'flow');
+    assert.ok(svg.startsWith('<svg '), `Invalid SVG for ${a.id}`);
+    assert.ok(!svg.includes('TradFi $0'), `Bug TradFi $0 found in ${a.id}`);
+    assert.ok(svg.includes('Data powered by CoinGecko API'), `Missing CG attribution in ${a.id}`);
   }
   passed++;
 
