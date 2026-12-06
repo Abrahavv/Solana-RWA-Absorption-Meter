@@ -1,0 +1,6 @@
+.env
+.env.local
+Coingecko API/key.txt
+.vercel
+node_modules
+.DS_Store

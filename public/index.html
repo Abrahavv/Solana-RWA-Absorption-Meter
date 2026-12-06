@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solana RWA Absorption Meter · TargetsFi</title>
+  <meta name="description" content="Live editorial index measuring how much real-world stock, ETF, and commodity liquidity Solana absorbs onchain across all SPL issuers." />
+  <meta property="og:title" content="Solana RWA Absorption Meter" />
+  <meta property="og:description" content="TradFi Real-World Mcap vs. Global Tokenized RWAs vs. Solana Multi-Issuer DEX Liquidity." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <nav class="utility-bar" aria-label="Status bar">
+      <div class="utility-left">
+        <img src="/TargesFi%20Logo.png" alt="TargetsFi" class="logo-targes-sm" />
+        <span class="utility-brand">TARGETSFI RESEARCH</span>
+        <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>LIVE</span>
+      </div>
+      <div class="utility-right">
+        <span id="issuers-badge" class="pill">SPL MINTS · --</span>
+        <span id="updated-at" class="mono muted">SYNCING...</span>
+        <div class="mode-toggle" role="tablist" aria-label="Metric Mode">
+          <button class="mode-btn active" data-mode="flow" type="button">24H Flow</button>
+          <button class="mode-btn" data-mode="stock" type="button">All-Time Mcap</button>
+        </div>
+      </div>
+    </nav>
+
+    <header class="masthead">
+      <div class="masthead-left">
+        <div class="masthead-kicker">
+          <span class="eyebrow-inline">ONCHAIN CAPITAL MIGRATION INDEX</span>
+          <span class="by-badge">by TargetsFi</span>
+        </div>
+        <h1 class="masthead-title">Solana RWA Absorption Meter</h1>
+        <p class="masthead-sub">
+          Measuring real-time capital migration from traditional markets to Solana SPL pools across xStocks, Backpack Securities, Ondo, Securitize &amp; tokenized commodities.
+        </p>
+        <div class="partner-strip">
+          <span class="partner-caption">POWERED BY</span>
+          <div class="partner-logos">
+            <img src="/Solana.svg" alt="Solana" class="logo-solana" />
+            <span class="brand-sep" aria-hidden="true">×</span>
+            <img src="/coingeko.svg" alt="CoinGecko" class="logo-cg" />
+          </div>
+        </div>
+      </div>
+      <div class="masthead-actions">
+        <button class="btn btn-primary" id="btn-share-x" type="button">
+          <img src="/xcom.svg" alt="" class="icon-x icon-x-dark" aria-hidden="true" />Share on X
+        </button>
+        <button class="btn" id="btn-copy-embed" type="button">Copy &lt;img&gt; Embed</button>
+        <button class="btn" id="btn-download-png" type="button">Download PNG</button>
+        <a class="btn" id="btn-open-svg" href="/api/card.svg" target="_blank" rel="noopener">Live SVG ↗</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-label="Global Absorption Index">
+        <div class="hero-top">
+          <div class="hero-metric">
+            <span class="eyebrow" id="hero-index-eyebrow">SOLANA RWA ABSORPTION INDEX (24H FLOW)</span>
+            <div class="index-value mono" id="global-pct">--.-%</div>
+            <p class="sub-caption mono" id="global-vol-caption">Solana Multi-Issuer vs Global Tokenized</p>
+          </div>
+          <div class="hero-kpis">
+            <div class="kpi-card">
+              <span class="eyebrow">SOLANA REAL DEX LIQUIDITY</span>
+              <span class="kpi-val mono" id="kpi-sol-liq">--</span>
+            </div>
+            <div class="kpi-card">
+              <span class="eyebrow">SOLANA ONCHAIN MCAP</span>
+              <span class="kpi-val mono" id="kpi-sol-mcap">--</span>
+            </div>
+            <div class="kpi-card">
+              <span class="eyebrow">LIQUIDITY / ISSUED DEPTH</span>
+              <span class="kpi-val mono" id="kpi-depth-ratio">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-block">
+          <div class="compare-labels mono">
+            <span id="label-sol-share">Solana Onchain: --%</span>
+            <span id="label-other-share">Other Chains / CEXs: --%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="global-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="funnel-panel">
+          <div class="panel-head">
+            <span class="eyebrow">CAPITAL MIGRATION CASCADE · TRADFI → GLOBAL RWA → SOLANA</span>
+            <span class="mono muted tiny" id="funnel-summary-tag">3-Stage Log Funnel</span>
+          </div>
+          <div id="funnel-chart" class="svg-host"></div>
+        </div>
+
+        <div class="verdict-grid">
+          <div class="verdict-copy">
+            <span class="eyebrow">EDITORIAL VERDICT</span>
+            <p id="editorial-headline" class="headline-text">Loading live multi-issuer Solana RWA telemetry...</p>
+            <p id="methodology-note" class="methodology-note"></p>
+          </div>
+          <div class="verdict-visual">
+            <span class="eyebrow">SOLANA ISSUER SHARE (24H VOLUME)</span>
+            <div id="verdict-chart" class="svg-host"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="charts-grid" aria-label="Absorption Chart and Daily Volume Thermometer">
+        <div class="chart-panel">
+          <div class="chart-head">
+            <div>
+              <span class="eyebrow">ABSORPTION DISTRIBUTION (TOP 15)</span>
+              <h2 class="chart-title" id="chart-absorption-title">Solana Absorption by Asset (24H Flow)</h2>
+            </div>
+            <span class="pill" id="chart-count-pill">-- RWAs</span>
+          </div>
+          <div id="absorption-chart" class="svg-host"></div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-head">
+            <div>
+              <span class="eyebrow">DAILY VOLUME THERMOMETER</span>
+              <h2 class="chart-title">Solana 24H RWA DEX Velocity</h2>
+            </div>
+            <span class="pill" id="thermo-regime">--</span>
+          </div>
+          <div id="volume-thermometer" class="svg-host"></div>
+          <div id="thermo-drivers" class="thermo-drivers"></div>
+        </div>
+      </section>
+
+      <section class="radar" aria-label="All Solana RWAs">
+        <div class="radar-head">
+          <div>
+            <h2 class="section-title">Full Solana RWA Migration Radar</h2>
+            <p class="section-sub">All tracked CoinGecko RWAs with active Solana SPL pools across xStocks, Backpack Securities, Ondo, Securitize &amp; Gold/Silver.</p>
+          </div>
+          <div class="radar-controls">
+            <input type="search" id="search-input" class="search-input" placeholder="Search ticker, name, issuer..." aria-label="Search RWAs" />
+            <select id="sort-select" class="sort-select" aria-label="Sort RWAs">
+              <option value="vol">Sort: Solana 24h Vol</option>
+              <option value="absorption">Sort: Absorption %</option>
+              <option value="liq">Sort: DEX Liquidity</option>
+              <option value="mcap">Sort: Solana Mcap</option>
+            </select>
+            <div class="filters" role="tablist" aria-label="Asset category filter">
+              <button class="filter-btn active" data-cat="all" type="button" id="filter-all-btn">All</button>
+              <button class="filter-btn" data-cat="stock" type="button">Stocks</button>
+              <button class="filter-btn" data-cat="etf" type="button">ETFs</button>
+              <button class="filter-btn" data-cat="commodity" type="button">Commodities</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset / Solana Issuers</th>
+                <th id="th-absorption">Solana Absorption (24H)</th>
+                <th>7D Trend</th>
+                <th>Real Liquidity / TradFi TAM</th>
+                <th class="right">Media Card</th>
+              </tr>
+            </thead>
+            <tbody id="asset-rows">
+              <tr><td colspan="5" class="loading-cell mono">Fetching CoinGecko RWA &amp; multi-issuer Solana pools...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-brand">
+        <img src="/coingeko.svg" alt="CoinGecko" class="logo-cg-sm" />
+        <span>Data powered by CoinGecko API</span>
+      </span>
+      <span class="mono muted">TargetsFi × Solana Mainnet Multi-Issuer Index</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
