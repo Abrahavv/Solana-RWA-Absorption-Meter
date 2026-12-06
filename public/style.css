@@ -173,11 +173,12 @@ html, body {
 
 .partner-caption {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.1em;
-  color: var(--text-muted);
+  color: #c9d1d9;
   padding-right: 12px;
-  border-right: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-strong);
 }
 
 .partner-logos {
@@ -979,7 +980,7 @@ tr.issuer-drawer-row td {
   background: var(--bg-hover);
 }
 
-.w-cell.tradfi { background: #262c36; }
+.w-cell.tradfi { background: #F5E727; }
 .w-cell.rwa-dot { background: #38bdf8; box-shadow: 0 0 0 1px #ffffff; }
 .w-cell.rwa-other { background: rgba(56, 189, 248, 0.55); }
 .w-cell.solana { background: #14F195; }

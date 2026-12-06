@@ -198,12 +198,12 @@ function renderFunnelChart(data) {
   <div class="microscope-grid" role="img" aria-label="Microscope zoom from TradFi Real-World Mcap to Global Tokenized RWA and Solana capture">
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#8b929e">01 · TRADFI REAL-WORLD OCEAN</span>
+        <span class="waffle-title" style="color:#F5E727">01 · TRADFI REAL-WORLD OCEAN</span>
         <span class="waffle-total">${fmtUsd(g.totalRealWorldMarketCapUsd)}</span>
       </div>
       <div class="waffle-matrix">${tradfiCells}</div>
       <div class="waffle-legend">
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#3a4250"></span>Untokenized: ${(100 - g.tokenizedOfRealWorldPct).toFixed(3)}%</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#F5E727"></span>Untokenized: ${(100 - g.tokenizedOfRealWorldPct).toFixed(3)}%</span>
         <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized: ${fmtUsd(g.totalIssuedMarketCapUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)</span>
       </div>
     </div>
