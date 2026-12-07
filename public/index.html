@@ -23,11 +23,16 @@
 </head>
 <body>
   <div class="shell">
-    <nav class="utility-bar" aria-label="Status bar">
+    <nav class="utility-bar" aria-label="Primary navigation">
       <div class="utility-left">
         <img src="/TargesFi%20Logo.png" alt="TargetsFi" class="logo-targes-sm" />
         <span class="utility-brand">TARGETSFI RESEARCH</span>
         <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>LIVE</span>
+        <div class="nav-links">
+          <a href="#how-it-works" class="nav-link">How It Works</a>
+          <a href="#faq" class="nav-link">FAQ</a>
+          <a href="https://superteam.fun/earn/hackathon/long-tail" target="_blank" rel="noopener" class="nav-link nav-link-accent">Long Tail ↗</a>
+        </div>
       </div>
       <div class="utility-right">
         <span id="issuers-badge" class="pill">SPL MINTS · --</span>
@@ -35,6 +40,14 @@
         <div class="mode-toggle" role="tablist" aria-label="Metric Mode">
           <button class="mode-btn active" data-mode="flow" type="button">24H Flow</button>
           <button class="mode-btn" data-mode="stock" type="button">All-Time Mcap</button>
+        </div>
+        <div class="social-links">
+          <a href="https://github.com/Abrahavv/Solana-RWA-Absorption-Meter" target="_blank" rel="noopener" class="icon-btn" aria-label="GitHub Repository" title="GitHub Repository">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          </a>
+          <a href="https://x.com/targetsfi" target="_blank" rel="noopener" class="icon-btn" aria-label="TargetsFi on X.com" title="TargetsFi on X.com">
+            <img src="/xcom.svg" alt="X.com" class="icon-x-nav" />
+          </a>
         </div>
       </div>
     </nav>
@@ -189,6 +202,65 @@
           <div id="table-more-bar" class="table-more-bar" hidden>
             <button id="btn-toggle-all" class="btn" type="button">Show All RWAs</button>
           </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="editorial-section" aria-label="How It Works">
+        <div class="section-head">
+          <span class="eyebrow">ARCHITECTURE &amp; PIPELINE</span>
+          <h2 class="section-title">How It Works</h2>
+          <p class="section-sub">Zero-build deterministic data pipeline from CoinGecko Pro &amp; Solana Onchain pools to live embeddable media.</p>
+        </div>
+        <div class="process-grid">
+          <article class="process-card">
+            <span class="process-num mono">01</span>
+            <h3 class="process-title">Ingest Global RWAs</h3>
+            <p class="process-desc">Queries CoinGecko Pro <code>/rwas/markets</code> in 1 batched call for 91 blue-chip stocks, ETFs, and commodities with 7-day sparklines.</p>
+          </article>
+          <article class="process-card">
+            <span class="process-num mono">02</span>
+            <h3 class="process-title">Aggregate SPL Issuers</h3>
+            <p class="process-desc">Batches all 203 verified Solana SPL mints across <code>xStocks</code>, <code>Backpack</code>, <code>Ondo</code>, <code>Securitize</code>, <code>Tether</code> &amp; <code>Paxos</code> via CoinGecko Onchain.</p>
+          </article>
+          <article class="process-card">
+            <span class="process-num mono">03</span>
+            <h3 class="process-title">Compute Absorption</h3>
+            <p class="process-desc">Calculates 24h DEX volume share, real pool reserves vs. issued Mcap, and the True-Scale Microscope Zoom (TradFi → RWA → Solana).</p>
+          </article>
+          <article class="process-card">
+            <span class="process-num mono">04</span>
+            <h3 class="process-title">Distribute Live Media</h3>
+            <p class="process-desc">Renders <code>1200×630</code> vector cards (<code>/api/card.svg</code>) for Substack/newsletters and 1-click PNG clipboard export for X — cached 5 min via singleflight.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="faq" class="editorial-section" aria-label="Frequently Asked Questions">
+        <div class="section-head">
+          <span class="eyebrow">METHODOLOGY &amp; TRANSPARENCY</span>
+          <h2 class="section-title">Frequently Asked Questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary class="faq-q">Where does the data come from and how fresh is it?</summary>
+            <p class="faq-a">All market and onchain pool metrics come directly from CoinGecko Pro API (<code>/rwas/markets</code> and <code>/onchain/networks/solana/tokens/multi</code>) executed strictly server-side with a 5-minute edge cache and singleflight coalescing. Your browser never sees an API key.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-q">Why aggregate multiple Solana issuers per asset?</summary>
+            <p class="faq-a">Tokenized equities on Solana are fragmented across multiple SPL issuers (for example, AAPL trades across xStocks, Backpack Securities, and Ondo). Tracking only one mint undercounts Solana's true liquidity and volume. Click any row in the Radar to inspect every issuer's Solscan mint and DEX pool.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-q">What is the difference between 24H Flow and All-Time Mcap?</summary>
+            <p class="faq-a"><strong>24H Flow</strong> measures Solana's share of global 24-hour tokenized trading volume. <strong>All-Time Mcap</strong> measures Solana's cumulative onchain market cap across all SPL issuers compared to global tokenized RWA market cap.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-q">Why are some assets labeled "Untapped on Solana"?</summary>
+            <p class="faq-a">Assets with significant global tokenized issuance (such as Silver / XAG) but minimal real Solana DEX liquidity (&lt;$50K) and 24h volume (&lt;$5K) are honestly flagged as Untapped on Solana rather than hidden — highlighting immediate liquidity opportunities.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-q">How do I embed live cards in Substack, Beehiiv, or share on X?</summary>
+            <p class="faq-a">Newsletters block <code>&lt;iframe&gt;</code>, so click <strong>Copy &lt;img&gt; Embed</strong> on the hero or any row to paste a live self-updating <code>&lt;img src="https://srwaabs.vercel.app/api/card.svg?asset=nvda" /&gt;</code> tag. For X, click <strong>Share</strong> to open the Live Media Studio, copy the 1200×630 PNG, and press <code>Ctrl+V</code> in X.</p>
+          </details>
         </div>
       </section>
     </main>
