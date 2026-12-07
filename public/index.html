@@ -25,18 +25,21 @@
   <div class="shell">
     <nav class="utility-bar" aria-label="Primary navigation">
       <div class="utility-left">
-        <img src="/TargesFi%20Logo.png" alt="TargetsFi" class="logo-targes-sm" />
-        <span class="utility-brand">TARGETSFI RESEARCH</span>
+        <a href="#" class="nav-brand">
+          <img src="/TargesFi%20Logo.png" alt="TargetsFi" class="logo-targes-sm" />
+          <span class="utility-brand">TARGETSFI</span>
+        </a>
         <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>LIVE</span>
-        <div class="nav-links">
-          <a href="#how-it-works" class="nav-link">How It Works</a>
-          <a href="#faq" class="nav-link">FAQ</a>
-          <a href="https://superteam.fun/earn/hackathon/long-tail" target="_blank" rel="noopener" class="nav-link nav-link-accent">Long Tail ↗</a>
-        </div>
       </div>
+
+      <div class="nav-center">
+        <a href="#radar" class="nav-link">Radar</a>
+        <a href="#how-it-works" class="nav-link">How It Works</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <a href="https://superteam.fun/earn/hackathon/long-tail" target="_blank" rel="noopener" class="nav-link nav-link-accent">Long Tail ↗</a>
+      </div>
+
       <div class="utility-right">
-        <span id="issuers-badge" class="pill">SPL MINTS · --</span>
-        <span id="updated-at" class="mono muted">SYNCING...</span>
         <div class="mode-toggle" role="tablist" aria-label="Metric Mode">
           <button class="mode-btn active" data-mode="flow" type="button">24H Flow</button>
           <button class="mode-btn" data-mode="stock" type="button">All-Time Mcap</button>
@@ -57,6 +60,8 @@
         <div class="masthead-kicker">
           <span class="eyebrow-inline">ONCHAIN CAPITAL MIGRATION INDEX</span>
           <span class="by-badge">by TargetsFi</span>
+          <span id="issuers-badge" class="pill">SPL MINTS · --</span>
+          <span id="updated-at" class="mono muted tiny">SYNCING...</span>
         </div>
         <h1 class="masthead-title">Solana RWA Absorption Meter</h1>
         <p class="masthead-sub">
@@ -161,7 +166,7 @@
         </div>
       </section>
 
-      <section class="radar" aria-label="All Solana RWAs">
+      <section id="radar" class="radar" aria-label="All Solana RWAs">
         <div class="radar-head">
           <div>
             <h2 class="section-title">Full Solana RWA Migration Radar</h2>
@@ -207,30 +212,30 @@
 
       <section id="how-it-works" class="editorial-section" aria-label="How It Works">
         <div class="section-head">
-          <span class="eyebrow">ARCHITECTURE &amp; PIPELINE</span>
+          <span class="eyebrow">HOW TO USE THIS METER</span>
           <h2 class="section-title">How It Works</h2>
-          <p class="section-sub">Zero-build deterministic data pipeline from CoinGecko Pro &amp; Solana Onchain pools to live embeddable media.</p>
+          <p class="section-sub">Understand how Wall Street stocks, ETFs, and commodities are migrating to Solana in 4 simple steps.</p>
         </div>
         <div class="process-grid">
           <article class="process-card">
             <span class="process-num mono">01</span>
-            <h3 class="process-title">Ingest Global RWAs</h3>
-            <p class="process-desc">Queries CoinGecko Pro <code>/rwas/markets</code> in 1 batched call for 91 blue-chip stocks, ETFs, and commodities with 7-day sparklines.</p>
+            <h3 class="process-title">Pick Your View</h3>
+            <p class="process-desc">Switch between <strong>24H Flow</strong> (today's trading activity) and <strong>All-Time Mcap</strong> (total value held on Solana) right from the top bar.</p>
           </article>
           <article class="process-card">
             <span class="process-num mono">02</span>
-            <h3 class="process-title">Aggregate SPL Issuers</h3>
-            <p class="process-desc">Batches all 203 verified Solana SPL mints across <code>xStocks</code>, <code>Backpack</code>, <code>Ondo</code>, <code>Securitize</code>, <code>Tether</code> &amp; <code>Paxos</code> via CoinGecko Onchain.</p>
+            <h3 class="process-title">Compare Real Scale</h3>
+            <p class="process-desc">The <strong>Microscope Zoom</strong> shows how much of traditional markets is still untokenized — and how big Solana's slice already is inside tokenized assets.</p>
           </article>
           <article class="process-card">
             <span class="process-num mono">03</span>
-            <h3 class="process-title">Compute Absorption</h3>
-            <p class="process-desc">Calculates 24h DEX volume share, real pool reserves vs. issued Mcap, and the True-Scale Microscope Zoom (TradFi → RWA → Solana).</p>
+            <h3 class="process-title">Explore Any Asset</h3>
+            <p class="process-desc">Search or click any row in the Radar to see every Solana provider side-by-side (xStocks, Backpack, Ondo &amp; more) with direct links to real liquidity.</p>
           </article>
           <article class="process-card">
             <span class="process-num mono">04</span>
-            <h3 class="process-title">Distribute Live Media</h3>
-            <p class="process-desc">Renders <code>1200×630</code> vector cards (<code>/api/card.svg</code>) for Substack/newsletters and 1-click PNG clipboard export for X — cached 5 min via singleflight.</p>
+            <h3 class="process-title">Share in 1 Click</h3>
+            <p class="process-desc">Press <strong>Share</strong> to copy a ready-to-post visual card for X, or <strong>Copy Embed</strong> to add a live, auto-updating chart to Substack or your newsletter.</p>
           </article>
         </div>
       </section>
