@@ -300,11 +300,15 @@ function renderAbsorptionChart() {
   const isStock = state.mode === 'stock';
   const filtered = getFilteredSortedAssets();
   const sorted = [...filtered]
-    .sort((a, b) => (isStock ? b.stockAbsorptionPct - a.stockAbsorptionPct : b.absorptionPct - a.absorptionPct))
+    .sort((a, b) =>
+      isStock
+        ? b.solanaMarketCapUsd - a.solanaMarketCapUsd
+        : b.absorptionPct - a.absorptionPct || b.solanaVolume24hUsd - a.solanaVolume24hUsd
+    )
     .slice(0, 15);
 
   document.getElementById('chart-absorption-title').textContent = isStock
-    ? 'Solana Absorption by Asset (All-Time Mcap)'
+    ? 'Top Solana Onchain RWA Market Cap (All-Time)'
     : 'Solana Absorption by Asset (24H Flow)';
   document.getElementById('chart-count-pill').textContent = `Top ${sorted.length} of ${filtered.length}`;
 
@@ -315,23 +319,27 @@ function renderAbsorptionChart() {
   const barX = labelW + 8;
   const barMaxW = 386;
   const height = padTop + sorted.length * rowH + 6;
-  const maxPct = Math.max(10, ...sorted.map((a) => (isStock ? a.stockAbsorptionPct : a.absorptionPct)));
+  const maxVal = isStock
+    ? Math.max(1, ...sorted.map((a) => a.solanaMarketCapUsd))
+    : Math.max(10, ...sorted.map((a) => a.absorptionPct));
 
   const rowsSvg = sorted
     .map((a, idx) => {
       const y = padTop + idx * rowH;
       const pct = isStock ? a.stockAbsorptionPct : a.absorptionPct;
-      const w = Math.max(pct > 0 ? 3 : 0, (pct / maxPct) * barMaxW);
-      const valText = isStock ? fmtUsd(a.solanaMarketCapUsd) : fmtUsd(a.solanaVolume24hUsd);
+      const metricVal = isStock ? a.solanaMarketCapUsd : a.absorptionPct;
+      const w = Math.max(metricVal > 0 ? 3 : 0, (metricVal / maxVal) * barMaxW);
+      const col1Text = isStock ? fmtUsd(a.solanaMarketCapUsd) : `${pct.toFixed(1)}%`;
+      const col2Text = isStock ? `${pct.toFixed(0)}% RWA` : fmtUsd(a.solanaVolume24hUsd);
       const barColor = a.untapped ? '#565d6a' : '#14F195';
       return `
       <g class="chart-bar-group" data-chart-id="${a.id}">
-        <title>${a.ticker} (${a.name}): ${pct.toFixed(2)}% Solana share · ${valText} — Click to inspect issuers</title>
+        <title>${a.ticker} (${a.name}): ${isStock ? `${fmtUsd(a.solanaMarketCapUsd)} Solana Mcap (${pct.toFixed(1)}% of Global RWA)` : `${pct.toFixed(2)}% Solana 24h share · ${fmtUsd(a.solanaVolume24hUsd)}`} — Click to inspect issuers</title>
         <text x="0" y="${y + 15}" fill="#ffffff" font-size="11.5" font-weight="600" font-family="JetBrains Mono,monospace">${a.ticker}</text>
         <rect class="chart-bar-bg" x="${barX}" y="${y + 5}" width="${barMaxW}" height="12" rx="3" fill="#181c24"/>
         <rect x="${barX}" y="${y + 5}" width="${w.toFixed(1)}" height="12" rx="3" fill="${barColor}"/>
-        <text x="${barX + barMaxW + 10}" y="${y + 15}" fill="#ffffff" font-size="11" font-family="JetBrains Mono,monospace">${pct.toFixed(1)}%</text>
-        <text x="${width}" y="${y + 15}" text-anchor="end" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">${valText}</text>
+        <text x="${barX + barMaxW + 10}" y="${y + 15}" fill="#ffffff" font-size="11" font-family="JetBrains Mono,monospace">${col1Text}</text>
+        <text x="${width}" y="${y + 15}" text-anchor="end" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">${col2Text}</text>
       </g>`;
     })
     .join('');
