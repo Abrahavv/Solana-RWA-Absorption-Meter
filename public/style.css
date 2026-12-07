@@ -1124,4 +1124,13 @@ tr.issuer-drawer-row td {
   .modal-box {
     padding: 16px;
   }
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 440px) {
+  .waffle-matrix {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
 }

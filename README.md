@@ -57,10 +57,10 @@ node server.mjs
 ### Core Capabilities
 
 1. **Dual-Mode Absorption Index (`24H Flow` vs. `All-Time Mcap`):** Switch seamlessly between 24-hour Solana DEX volume capture and cumulative Solana onchain market cap share.
-2. **3-Stage Capital Migration Cascade (Pure SVG):** Visualizes the funnel from **01 · TradFi Real-World Mcap** (`#eab308`) → **02 · Global Tokenized RWA** (`#38bdf8`) → **03 · Solana Onchain Capture** (`#14F195`).
-3. **Editorial Verdict + Solana Issuer Breakdown:** Deterministic daily headline paired with a live stacked bar showing exact Solana DEX volume share across `xStocks`, `Backpack Securities`, `Tether`, `Paxos`, `Ondo`, and `Securitize`.
-4. **Absorption Ranking Chart & Daily Volume Thermometer:** Pure SVG Top-15 absorption ranking (synchronized with category filters and search) + logarithmic `$0–$100M/day` Solana RWA DEX volume thermometer with regime status (`COLD` / `WARMING` / `HEATING UP` / `BREAKOUT`).
-5. **Viral Media Engine (`/api/card.svg` + 1-Click PNG):** Global and per-asset (`?asset=nvda&mode=stock`) server-rendered `1200×630` SVG cards with `"Data powered by CoinGecko API"` attribution, plus automatic PNG clipboard copy when clicking **Share on X**.
+2. **True-Scale Microscope Waffle Zoom:** Visualizes the real capital cascade from **01 · TradFi Real-World Ocean** (`#F5E727`, 99.986% untokenized) → **~7,370× Zoom** → **02 · Inside Tokenized RWAs** (`#14F195` Solana Share vs. `#38bdf8` Other Chains) without logarithmic distortion.
+3. **Editorial Verdict + Multi-Issuer Breakdown & Expandable Rows:** Deterministic daily headline (adapting to `24H Flow` and `All-Time Mcap`), live Solana issuer share chart (`xStocks`, `Backpack Securities`, `Ondo`, `Securitize`, `Tether`, `Paxos`), and clickable table rows to inspect every individual SPL mint and DEX pool.
+4. **Absorption Ranking Chart & Daily Volume Thermometer:** Interactive Top-15 absorption bar chart (click any bar to jump to and expand that asset) + logarithmic `$0–$100M/day` Solana RWA DEX volume thermometer (`COLD` / `WARMING` / `HEATING UP` / `BREAKOUT`).
+5. **Live Media Studio (`/api/card.svg` + 1-Click PNG):** Global and per-asset (`?asset=nvda&mode=stock`) server-rendered `1200×630` SVG cards with `"Data powered by CoinGecko API"` attribution, plus an interactive preview modal with synchronous `ClipboardItem` PNG copy for X (`Ctrl+V`).
 
 ---
 
