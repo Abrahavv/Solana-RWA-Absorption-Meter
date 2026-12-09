@@ -60,7 +60,7 @@
         <div class="masthead-kicker">
           <span class="eyebrow-inline">ONCHAIN CAPITAL MIGRATION INDEX</span>
           <span class="by-badge">by TargetsFi</span>
-          <span id="issuers-badge" class="pill">SPL MINTS · --</span>
+          <span id="issuers-badge" class="pill" title="Active Solana SPL mints with live volume, liquidity, or market cap &gt; $0 out of all cataloged mints">ACTIVE SPL MINTS · -- / --</span>
           <span id="updated-at" class="mono muted tiny">SYNCING...</span>
         </div>
         <h1 class="masthead-title">Solana RWA Absorption Meter</h1>
@@ -296,6 +296,10 @@
             <p class="faq-a">Assets with significant global tokenized issuance (such as Silver / XAG) but minimal real Solana DEX liquidity (&lt;$50K) and 24h volume (&lt;$5K) are honestly flagged as Untapped on Solana rather than hidden — highlighting immediate liquidity opportunities.</p>
           </details>
           <details class="faq-item">
+            <summary class="faq-q">Why does the header show fewer active SPL mints (e.g. 238) than the 501 cataloged mints?</summary>
+            <p class="faq-a">The engine queries all <strong>501 verified Solana SPL mints</strong> across 270 RWAs via CoinGecko, while the live <strong>Active SPL Mints</strong> counter only counts mints with current onchain activity (<code>volume24hUsd &gt; 0 || liquidityUsd &gt; 0 || marketCapUsd &gt; 0</code>), filtering out dormant or zero-activity wrappers.</p>
+          </details>
+          <details class="faq-item">
             <summary class="faq-q">How do I embed live cards in Substack, Beehiiv, or share on X?</summary>
             <p class="faq-a">Newsletters block <code>&lt;iframe&gt;</code>, so click <strong>Copy &lt;img&gt; Embed</strong> on the hero or any row to paste a live self-updating <code>&lt;img src="https://srwaabs.vercel.app/api/card.svg?asset=nvda" /&gt;</code> tag. For X, click <strong>Share</strong> to open the Live Media Studio, copy the 1200×630 PNG, and press <code>Ctrl+V</code> in X.</p>
           </details>
@@ -335,6 +339,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=17"></script>
+  <script type="module" src="/app.js?v=18"></script>
 </body>
 </html>

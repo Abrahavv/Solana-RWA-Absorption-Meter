@@ -405,7 +405,7 @@ function renderFunnelChart(data) {
       <div class="waffle-matrix">${stage3Cells}</div>
       <div class="waffle-legend">
         <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${fmtUsd(solMetric)} ${isStock ? 'Mcap' : '24h Vol'} (${solOfGlobalPct.toFixed(2)}% Global)</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${g.activeIssuersCount} SPL Mints</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${g.activeIssuersCount}/${g.catalogMintsCount || 501} Active SPL Mints</span>
       </div>
     </div>
   </div>`;
@@ -649,7 +649,9 @@ function renderHero(data) {
     isStock && data.headlineStock ? data.headlineStock : data.headline;
   document.getElementById('methodology-note').textContent = data.methodology;
   document.getElementById('updated-at').textContent = `UPDATED ${data.updatedAt.slice(11, 19)} UTC`;
-  document.getElementById('issuers-badge').textContent = `SPL MINTS · ${g.activeIssuersCount}`;
+  const issuersBadge = document.getElementById('issuers-badge');
+  issuersBadge.textContent = `ACTIVE SPL MINTS · ${g.activeIssuersCount} / ${g.catalogMintsCount || 501}`;
+  issuersBadge.title = 'Active Solana SPL mints with live volume24hUsd > 0, liquidityUsd > 0, or marketCapUsd > 0 out of all cataloged mints';
   document.getElementById('btn-open-svg').href = buildCardUrl(null);
   document.getElementById('th-absorption').textContent = isStock
     ? 'Solana Share (All-Time Mcap) ↕'

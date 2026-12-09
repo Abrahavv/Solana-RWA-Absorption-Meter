@@ -7,7 +7,7 @@
 | **Live App** | https://srwaabs.vercel.app |
 | **Track** | Long Tail: Analytics, Data & Media with CoinGecko Data |
 | **Built by** | **TargetsFi** ([`@targetsfi`](https://x.com/targetsfi)) |
-| **Coverage** | **270 RWAs** · **501 Verified Solana SPL Mints** vs. **~1,095 Global CoinGecko RWAs** (`100%` of **Backpack Securities (78/78)** + `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether Gold`, `PAX Gold`) |
+| **Coverage** | **270 RWAs** · **501 Verified Solana SPL Mints** (`~238` live active mints where `volume24hUsd > 0 \|\| liquidityUsd > 0 \|\| marketCapUsd > 0`) vs. **~1,095 Global CoinGecko RWAs** (`100%` of **Backpack Securities (78/78)** + `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether Gold`, `PAX Gold`) |
 | **Architecture** | **Zero-Dependency Runtime** (`0` npm packages, pure Node 18+ ESM + Vanilla HTML/CSS/SVG + Vercel Functions) |
 | **Data Attribution** | [**Data powered by CoinGecko API**](https://www.coingecko.com/en/api) (Analyst / Pro v3 + Onchain Solana) |
 | **License** | [Apache-2.0](LICENSE) |
@@ -64,7 +64,7 @@ node server.mjs
 
 1. **3-Card Live Solana RWA Pulse Strip:** Adapts automatically to the active mode — **`24H Flow`** shows **24h DEX Volume + 7D Basket Trajectory**, **Top Momentum (24h)**, and **Most Active on Solana**; **`All-Time Mcap`** shows **Circulating Mcap by Issuer**, **Highest Solana Share (All-Time)**, and **Largest Solana RWA Mcap**. Click any ticker to jump directly to its multi-issuer breakdown.
 2. **Dual-Mode Absorption Index (`24H Flow` vs. `All-Time Mcap`):** Switch seamlessly between 24-hour Solana DEX volume capture and cumulative Solana circulating onchain market-cap share.
-3. **3-Stage Capital Migration Microscope:** Compares **`01 · World Real & Financial Assets (~$900T Est. TAM)`** (`#F5E727`) → **`02 · Global Tokenized RWAs`** (`1,095` RWAs live from CoinGecko across all chains, highlighting `#14F195` `270` on Solana vs `#38bdf8` other chains) → **`03 · RWA in Solana`** (`270` RWAs · `501` SPL Mints in full `#14F195` green with live Solana share). Zero hardcoded CoinGecko scores.
+3. **3-Stage Capital Migration Microscope:** Compares **`01 · World Real & Financial Assets (~$900T Est. TAM)`** (`#F5E727`) → **`02 · Global Tokenized RWAs`** (`1,095` RWAs live from CoinGecko across all chains, highlighting `#14F195` `270` on Solana vs `#38bdf8` other chains) → **`03 · RWA in Solana`** (`270` RWAs · active SPL mints / `501` cataloged in full `#14F195` green with live Solana share). Zero hardcoded CoinGecko scores.
 4. **Editorial Verdict + Multi-Issuer Breakdown & Expandable Rows:** Deterministic daily headline (adapting to `24H Flow` and `All-Time Mcap`), live Solana issuer share chart (`xStocks`, `Backpack Securities`, `Ondo`, `Securitize`, `Tether`, `Paxos`), and clickable table rows to inspect every individual SPL mint and DEX pool.
 5. **Interactive Absorption Chart & Daily Volume Thermometer:** Top-15 absorption/market-cap bar chart (click any bar to jump to and expand that asset) + logarithmic `$0–$100M/day` Solana RWA DEX volume thermometer (`COLD` / `WARMING` / `HEATING UP` / `BREAKOUT`).
 6. **Live Media Studio (`/api/card.svg` + 1-Click PNG):** Global and per-asset (`?asset=nvidia&mode=stock`) server-rendered `1200×630` SVG cards with official CoinGecko attribution, plus an interactive preview modal with synchronous `ClipboardItem` PNG copy for X (`Ctrl+V`).
@@ -109,7 +109,7 @@ All UI views link directly to [**Data powered by CoinGecko API**](https://www.co
 
 ## 5. How Solana is Used
 
-- **501 Verified Solana SPL Mints across 270 RWAs:** Every tracked RWA maps to its real Solana SPL token mints across **xStocks**, **Backpack Securities (100% coverage: `78/78` mints)**, **Ondo**, **PreStocks**, **Securitize**, **Remora**, **Tether Gold (`XAUt0`)**, and **PAX Gold**, with expandable per-issuer drawers linking directly to **Solscan** and each mint's top **Solana DEX pool** (Raydium, Orca, Meteora via GeckoTerminal).
+- **501 Verified Solana SPL Mints across 270 RWAs (Active vs. Cataloged Filtering):** The engine queries all **501 verified SPL mints** across **xStocks**, **Backpack Securities (100% coverage: `78/78` mints)**, **Ondo**, **PreStocks**, **Securitize**, **Remora**, **Tether Gold (`XAUt0`)**, and **PAX Gold**, while the UI **Active SPL Mints** counter (`~238 / 501`) strictly counts mints with live onchain activity (`volume24hUsd > 0 || liquidityUsd > 0 || marketCapUsd > 0`) — excluding dormant wrappers. Expand any row to link directly to **Solscan** and each mint's top **Solana DEX pool** (Raydium, Orca, Meteora via GeckoTerminal).
 - **Sample Verified Solana Mainnet Mints:**
   - `NVDA` (`xStocks`): [`Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh`](https://solscan.io/token/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh) · `NVDA` (`Backpack`): [`NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv`](https://solscan.io/token/NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv)
   - `AAPL` (`xStocks`): [`XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp`](https://solscan.io/token/XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp) · `AAPL` (`Backpack`): [`AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8`](https://solscan.io/token/AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8)
