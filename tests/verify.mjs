@@ -66,13 +66,21 @@ async function main() {
   assert.ok(tied100 < data.assets.length * 0.1, `Excessive 100% Mcap ties (${tied100}/${data.assets.length}), FDV inflation regression`);
   passed++;
 
-  // 5. Paired TradFi denominator parity
-  const bench = data.assets.filter((a) => a.realWorldMarketCapUsd > 0);
-  const expectedPairedIssued = bench.reduce((s, a) => s + a.issuedMarketCapUsd, 0);
-  const expectedTradfi = bench.reduce((s, a) => s + a.realWorldMarketCapUsd, 0);
-  const expectedPct = (expectedPairedIssued / expectedTradfi) * 100;
-  assert.ok(Math.abs(data.global.tokenizedOfRealWorldPct - expectedPct) < 1e-9, 'Paired TradFi % mismatch');
-  assert.ok(bench.length >= 45, `Expected >=45 paired TradFi benchmarks, got ${bench.length}`);
+  // 5. Zero hardcoded TradFi numbers & live CoinGecko global RWA universe parity
+  assert.ok(
+    ASSETS.every((a) => a.realWorldMarketCapUsd === undefined),
+    'Static realWorldMarketCapUsd must not exist in lib/assets.mjs'
+  );
+  assert.ok(data.global.universeAssetCount >= 900, `Expected >=900 CoinGecko global RWAs, got ${data.global.universeAssetCount}`);
+  assert.ok(data.global.realWorldRegistryCount >= data.global.universeAssetCount, 'Real-world registry count < tokenized count');
+  assert.ok(
+    data.global.universeMarketCapUsd >= data.global.totalIssuedMarketCapUsd,
+    'CoinGecko universe Mcap < tracked cohort Mcap'
+  );
+  assert.ok(
+    data.global.universeVolume24hUsd >= data.global.totalGlobalVolume24hUsd,
+    'CoinGecko universe Vol < tracked cohort Vol'
+  );
   passed++;
 
   // 6. SVG Card integrity across ALL RWAs (zero "TradFi $0", valid attribution)
@@ -153,7 +161,7 @@ async function main() {
   passed++;
 
   console.log(
-    `VERIFY_PASS (${passed}/12): assets=${data.assets.length} mints=${totalMints} zeroPrices=0 tied100=${tied100} bench=${bench.length} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
+    `VERIFY_PASS (${passed}/12): assets=${data.assets.length} mints=${totalMints} universe=${data.global.universeAssetCount} zeroPrices=0 tied100=${tied100} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
   );
 }
 

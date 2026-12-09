@@ -7,16 +7,16 @@
 | **Live App** | https://srwaabs.vercel.app |
 | **Track** | Long Tail: Analytics, Data & Media with CoinGecko Data |
 | **Built by** | **TargetsFi** ([`@targetsfi`](https://x.com/targetsfi)) |
-| **Coverage** | **247 RWAs** · **468 Verified Solana SPL Mints** (`100%` of **Backpack Securities (78/78)** + Top 250 `xStocks`, `Ondo`, `Securitize`, `Tether Gold`, `PAX Gold`) |
+| **Coverage** | **270 RWAs** · **501 Verified Solana SPL Mints** vs. **~1,095 Global CoinGecko RWAs** (`100%` of **Backpack Securities (78/78)** + `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether Gold`, `PAX Gold`) |
 | **Architecture** | **Zero-Dependency Runtime** (`0` npm packages, pure Node 18+ ESM + Vanilla HTML/CSS/SVG + Vercel Functions) |
 | **Data Attribution** | [**Data powered by CoinGecko API**](https://www.coingecko.com/en/api) (Analyst / Pro v3 + Onchain Solana) |
 | **License** | [Apache-2.0](LICENSE) |
 
-> ### `0 Dependencies · 247 RWAs / 468 SPL Mints (100% Backpack Securities) · Singleflight + 429 Backoff · Fail-Closed CSP & HTTP Hardening · 12/12 Verification Tests Passing`
+> ### `0 Dependencies · 270 RWAs / 501 SPL Mints vs ~1,095 Global CoinGecko RWAs · 100% Live CoinGecko API · 12/12 Verification Tests Passing`
 >
 > **Solana RWA Absorption Meter** answers the most important institutional question in tokenized real-world assets in 3 seconds: *how much of the world's real-world asset liquidity is actually migrating to Solana DEX pools vs. sitting as illiquid paper across other chains?*
 >
-> Instead of tracking a single issuer, the server-side deterministic engine ([`lib/engine.mjs`](lib/engine.mjs)) aggregates **every verified Solana SPL issuer** per asset (`xStocks` + `Backpack Securities` + `Ondo` + `Securitize` + `Tether Gold XAUt0` + `PAX Gold`) in parallel 30-mint batches protected by **singleflight coalescing**, **exponential 429 backoff**, **stale-if-error fail-closed caching**, and **true circulating market-cap reconciliation** (`min(SPL_Supply × Price, Circulating_Mcap)`). Every finding is instantly distributable via live `/api/card.svg` newsletter embeds (`<img>` for Substack/Beehiiv/GitHub) and 1-click **PNG clipboard copy** for X.
+> Instead of tracking a single issuer, the server-side deterministic engine ([`lib/engine.mjs`](lib/engine.mjs)) aggregates **every verified Solana SPL issuer** per asset (`xStocks` + `Backpack Securities` + `Ondo` + `PreStocks` + `Securitize` + `Remora` + `Tether Gold XAUt0` + `PAX Gold` + `Matrixdock` + `DGLD`) in 30-mint batches protected by **singleflight coalescing**, **exponential 429 backoff**, **stale-if-error fail-closed caching**, **active-liquidity gating (`>=$1,000`)**, and **true circulating market-cap reconciliation** (`min(SPL_Supply × Ref_Price, Circulating_Mcap)`). Every finding is instantly distributable via live `/api/card.svg` newsletter embeds (`<img>` for Substack/Beehiiv/GitHub) and 1-click **PNG clipboard copy** for X.
 
 ![Solana RWA Absorption Meter — Live Terminal & True-Scale Microscope Waffle](public/screenshots/hero-overview.png)
 
@@ -48,10 +48,10 @@ node server.mjs
 
 | Dimension | Generic RWA Dashboards | Solana RWA Absorption Meter |
 | :--- | :--- | :--- |
-| **Issuer Coverage** | Single issuer or fragmented ticker pages | **Multi-issuer aggregation** (`100%` Backpack Securities `78/78` + `xStocks` + `Ondo` + `Securitize` + `Tether/Paxos`) across **247 RWAs / 468 SPL mints** |
+| **Issuer Coverage** | Single issuer or fragmented ticker pages | **Multi-issuer aggregation** (`100%` Backpack Securities `78/78` + `xStocks` + `Ondo` + `PreStocks` + `Securitize` + `Remora` + `Tether/Paxos`) across **270 RWAs / 501 SPL mints** |
 | **Circulating vs. Pre-Minted FDV** | Confuses pre-minted vault FDV with circulating supply | Reconciles **`min(SPL Supply × Onchain Price, Circulating Mcap)`** + **Real DEX Pool Reserves** |
 | **Media Distribution** | Broken `<iframe>` or manual screenshots | Live **`/api/card.svg`** (`<img>` for Substack/Newsletters) + **Live Media Studio PNG copy for X (`Ctrl+V`)** |
-| **Macro Context** | Raw tables with 15 columns | **True-Scale Microscope Waffle Zoom** (`TradFi → RWA → Solana`) + **Editorial Verdict** + **Daily Volume Thermometer** |
+| **Macro Context** | Unsourced guesses or 15-column tables | **3-Stage Capital Cascade** (`~$900T World Assets Est. → 1,095 Global RWAs → 270 Solana RWAs`) + **Editorial Verdict** + **Volume Thermometer** |
 | **Performance & Security** | Heavy JS bundles + client-exposed keys | **0 KB chart libs**, strict `Content-Security-Policy`, `405/400/404` HTTP hardening, server-only `COINGECKO_API_KEY` |
 
 ---
@@ -62,9 +62,9 @@ node server.mjs
 
 ### Core Capabilities
 
-1. **3-Card Live Solana RWA Pulse Strip:** Real-time **Solana RWA 24h Volume + 7D Weighted Basket Trajectory**, **Top Momentum (24h)**, and **Most Active on Solana** — click any ticker to jump directly to and expand its multi-issuer breakdown in the Radar.
+1. **3-Card Live Solana RWA Pulse Strip:** Adapts automatically to the active mode — **`24H Flow`** shows **24h DEX Volume + 7D Basket Trajectory**, **Top Momentum (24h)**, and **Most Active on Solana**; **`All-Time Mcap`** shows **Circulating Mcap by Issuer**, **Highest Solana Share (All-Time)**, and **Largest Solana RWA Mcap**. Click any ticker to jump directly to its multi-issuer breakdown.
 2. **Dual-Mode Absorption Index (`24H Flow` vs. `All-Time Mcap`):** Switch seamlessly between 24-hour Solana DEX volume capture and cumulative Solana circulating onchain market-cap share.
-3. **True-Scale Microscope Waffle Zoom:** Visualizes the real capital cascade from **01 · TradFi Real-World Ocean** (`#F5E727`, 104 paired apples-to-apples benchmarks) → **Dynamic Magnification Zoom** → **02 · Inside Tokenized RWAs** (`#14F195` Solana Share vs. `#38bdf8` Other Chains) without logarithmic distortion.
+3. **3-Stage Capital Migration Microscope:** Compares **`01 · World Real & Financial Assets (~$900T Est. TAM)`** (`#F5E727`) → **`02 · Global Tokenized RWAs`** (`1,095` RWAs live from CoinGecko across all chains, highlighting `#14F195` `270` on Solana vs `#38bdf8` other chains) → **`03 · RWA in Solana`** (`270` RWAs · `501` SPL Mints in full `#14F195` green with live Solana share). Zero hardcoded CoinGecko scores.
 4. **Editorial Verdict + Multi-Issuer Breakdown & Expandable Rows:** Deterministic daily headline (adapting to `24H Flow` and `All-Time Mcap`), live Solana issuer share chart (`xStocks`, `Backpack Securities`, `Ondo`, `Securitize`, `Tether`, `Paxos`), and clickable table rows to inspect every individual SPL mint and DEX pool.
 5. **Interactive Absorption Chart & Daily Volume Thermometer:** Top-15 absorption/market-cap bar chart (click any bar to jump to and expand that asset) + logarithmic `$0–$100M/day` Solana RWA DEX volume thermometer (`COLD` / `WARMING` / `HEATING UP` / `BREAKOUT`).
 6. **Live Media Studio (`/api/card.svg` + 1-Click PNG):** Global and per-asset (`?asset=nvidia&mode=stock`) server-rendered `1200×630` SVG cards with official CoinGecko attribution, plus an interactive preview modal with synchronous `ClipboardItem` PNG copy for X (`Ctrl+V`).
@@ -83,9 +83,9 @@ node server.mjs
 
 ```mermaid
 flowchart TD
-  A["CoinGecko Pro API<br/>GET /rwas/markets?ids=...&amp;sparkline=true (batched 50/call)"] --> C["lib/engine.mjs<br/>Singleflight · 429 Backoff · Fail-Closed 5-min Cache"]
+  A["CoinGecko Pro API<br/>GET /rwas/markets?per_page=250&amp;page=1..6&amp;sparkline=true + /rwas/list"] --> C["lib/engine.mjs<br/>Singleflight · 429 Backoff · Fail-Closed 5-min Cache"]
   B["CoinGecko Onchain Solana<br/>GET /onchain/networks/solana/tokens/multi/{mints} (batched 30/call)"] --> C
-  C --> D["Deterministic Reconciliation<br/>Circulating Mcap · Paired TradFi Waffle Zoom · Issuer Breakdown · Verdict"]
+  C --> D["Deterministic Reconciliation<br/>Circulating Mcap (&gt;=$1K Liq Gate) · 3-Stage Waffle · Issuer Breakdown · Verdict"]
   D --> E["GET /api/rwa (JSON)<br/>405 Guard · Cache-Control: s-maxage=300"]
   D --> F["GET /api/card.svg (?asset=&amp;mode=)<br/>400/404 Validation · 1200x630 Vector Card"]
   E --> G["public/index.html + app.js<br/>Aevo Obsidian UI · Strict CSP · Escaped DOM · Media Studio PNG"]
@@ -99,9 +99,9 @@ All CoinGecko requests execute **strictly server-side** in [`lib/engine.mjs`](li
 
 | Endpoint | Purpose |
 | :--- | :--- |
-| `GET /rwas/markets?ids={chunk}&per_page=100&sparkline=true` | Queries all 247 cataloged RWA IDs in 100-ID batches (eliminating Top-100 pagination drift) for global tokenized price, 24h delta, global market cap, 24h volume, icons, and 7-day hourly sparklines. |
-| `GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Pulls real Solana DEX pool reserves (`total_reserve_in_usd`), 24h onchain DEX volume (`volume_usd.h24`), circulating `market_cap_usd`, normalized SPL supply, and top pool addresses in parallel 30-mint batches across all **468 verified SPL mints**. |
-| `GET /rwas/list` + `GET /coins/list?include_platform=true` *(catalog sync)* | Used offline by [`scripts/sync-catalog.mjs`](scripts/sync-catalog.mjs) to keep **100% of Backpack Securities (`78/78`)** and all Top 250 Solana RWAs (`xStocks`, `Ondo`, `Securitize`, `Tether`, `Paxos`) synced in [`lib/assets.mjs`](lib/assets.mjs). |
+| `GET /rwas/markets?per_page=250&page=1..6&sparkline=true` | Queries **100% of CoinGecko's Global RWA Universe** (~1,095 RWAs across all chains) for global tokenized prices, 24h deltas, market caps, 24h volumes, icons, and 7-day sparklines — zero static TradFi benchmarks. |
+| `GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Pulls real Solana DEX pool reserves (`total_reserve_in_usd`), 24h onchain DEX volume (`volume_usd.h24`), circulating `market_cap_usd`, normalized SPL supply, and top pool addresses in 30-mint batches across **501 verified SPL mints**. |
+| `GET /rwas/list` + `GET /coins/list?include_platform=true` *(catalog sync)* | Used by [`scripts/sync-catalog.mjs`](scripts/sync-catalog.mjs) to sync all Solana SPL RWAs (`Backpack 78/78`, `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether`, `Paxos`) directly from CoinGecko into [`lib/assets.mjs`](lib/assets.mjs). |
 
 All UI views link directly to [**Data powered by CoinGecko API**](https://www.coingecko.com/en/api), and every `/api/card.svg` export carries visible CoinGecko attribution.
 
@@ -109,7 +109,7 @@ All UI views link directly to [**Data powered by CoinGecko API**](https://www.co
 
 ## 5. How Solana is Used
 
-- **468 Verified Solana SPL Mints across 247 RWAs:** Every tracked RWA maps to its real Solana SPL token mints across **xStocks**, **Backpack Securities (100% coverage: `78/78` mints)**, **Ondo**, **Securitize**, **Tether Gold (`XAUt0`)**, and **PAX Gold**, with expandable per-issuer drawers linking directly to **Solscan** and each mint's top **Solana DEX pool** (Raydium, Orca, Meteora via GeckoTerminal).
+- **501 Verified Solana SPL Mints across 270 RWAs:** Every tracked RWA maps to its real Solana SPL token mints across **xStocks**, **Backpack Securities (100% coverage: `78/78` mints)**, **Ondo**, **PreStocks**, **Securitize**, **Remora**, **Tether Gold (`XAUt0`)**, and **PAX Gold**, with expandable per-issuer drawers linking directly to **Solscan** and each mint's top **Solana DEX pool** (Raydium, Orca, Meteora via GeckoTerminal).
 - **Sample Verified Solana Mainnet Mints:**
   - `NVDA` (`xStocks`): [`Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh`](https://solscan.io/token/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh) · `NVDA` (`Backpack`): [`NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv`](https://solscan.io/token/NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv)
   - `AAPL` (`xStocks`): [`XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp`](https://solscan.io/token/XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp) · `AAPL` (`Backpack`): [`AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8`](https://solscan.io/token/AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8)
@@ -123,9 +123,9 @@ All UI views link directly to [**Data powered by CoinGecko API**](https://www.co
 
 | Capability | Built & Tested | Roadmap | Status Today |
 | :--- | :---: | :---: | :--- |
-| **247 RWAs / 468 Multi-Issuer Solana SPL Aggregation** | ● | — | ✅ Live (`100%` Backpack Securities `78/78`, `xStocks`, `Ondo`, `Securitize`, `Tether`, `Paxos`) |
-| **3-Card Live Pulse Strip (24h Vol, Top Momentum, Most Active)** | ● | — | ✅ Clickable tickers with 7D weighted basket chart |
-| **Dual Mode (`24H Flow` & `All-Time Mcap`) + True-Scale Microscope Waffle** | ● | — | ✅ Paired TradFi benchmark + reconciled circulating SPL Mcap |
+| **270 RWAs / 501 Multi-Issuer Solana SPL Aggregation** | ● | — | ✅ Live (`100%` Backpack Securities `78/78`, `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether`, `Paxos`) |
+| **3-Card Live Pulse Strip (24h Vol, Top Momentum, Most Active)** | ● | — | ✅ Clickable tickers synced to both `24H Flow` and `All-Time Mcap` modes |
+| **Dual Mode (`24H Flow` & `All-Time Mcap`) + 3-Stage RWA Microscope** | ● | — | ✅ `~$900T` Macro TAM Context → live CoinGecko `1,095` Global RWAs → `270` Solana RWAs |
 | **Editorial Verdict + Issuer Share Chart + Volume Thermometer** | ● | — | ✅ Pure SVG (`0 KB` chart libraries, zero viewBox clipping) |
 | **Live Media Studio (`/api/card.svg` + 1-Click PNG Share to X)** | ● | — | ✅ Global & `?asset=<id>&mode=flow|stock` with `400/404` validation |
 | **Singleflight, 429 Backoff, Strict CSP & 12-Test `tests/verify.mjs`** | ● | — | ✅ Verified `12/12` checks (`405/400/404`, XSS, path traversal, `leaks=0`) |
@@ -146,7 +146,7 @@ Solana RWA Absorption Meter/
 │   ├── rwa.js               # Vercel Serverless Function -> GET/HEAD aggregated JSON
 │   └── card.svg.js          # Vercel Serverless Function -> GET/HEAD validated 1200x630 SVG
 ├── lib/
-│   ├── assets.mjs           # 247 RWAs & 468 verified Solana SPL mints + 104 TradFi benchmarks
+│   ├── assets.mjs           # 270 RWAs & 501 verified Solana SPL mints synced from CoinGecko API
 │   ├── engine.mjs           # Batched CoinGecko aggregator, 429 backoff, singleflight & math
 │   └── card.mjs             # Escaped pure SVG 1200x630 card & error renderer
 ├── scripts/
@@ -174,7 +174,7 @@ Solana RWA Absorption Meter/
 # 1. Copy env template and set your CoinGecko Analyst/Pro API key
 cp .env.example .env
 
-# 2. (Optional) Refresh the 247-RWA / 468-mint Solana catalog
+# 2. (Optional) Refresh the 270-RWA / 501-mint Solana catalog directly from CoinGecko API
 node scripts/sync-catalog.mjs
 
 # 3. Run the 12-check automated verification suite

@@ -200,53 +200,124 @@ function openMediaModal(assetId = null) {
 function renderPulseStrip(data) {
   const pulse = data.pulse;
   if (!pulse) return;
+  const isStock = state.mode === 'stock';
   const volEl = document.getElementById('pulse-vol');
   const deltaEl = document.getElementById('pulse-delta');
+  const subEl = document.getElementById('pulse-sub');
+  const momTitle = document.getElementById('pulse-mom-title');
+  const actTitle = document.getElementById('pulse-act-title');
   const chartHost = document.getElementById('pulse-chart');
   const momHost = document.getElementById('pulse-momentum');
   const actHost = document.getElementById('pulse-active');
   if (!volEl || !chartHost || !momHost || !actHost) return;
 
-  volEl.textContent = fmtUsd(data.global.totalSolanaVolume24hUsd);
-  const wDelta = pulse.weightedChange24hPct || 0;
-  const sign = wDelta >= 0 ? '▲ ' : '▼ ';
-  deltaEl.textContent = `${sign}${Math.abs(wDelta).toFixed(2)}%`;
-  deltaEl.className = `pulse-delta mono ${wDelta >= 0 ? 'pos' : 'neg'}`;
-
   const series = pulse.basketSeries7d || [];
-  if (series.length >= 2) {
+  const g = data.global;
+
+  volEl.textContent = isStock
+    ? fmtUsd(g.totalSolanaMarketCapUsd)
+    : fmtUsd(g.totalSolanaVolume24hUsd);
+  if (subEl) {
+    subEl.textContent = isStock
+      ? `Solana RWA Circulating Mcap · All-Time by Issuer (${fmtUsd(g.totalIssuedMarketCapUsd)} Global)`
+      : 'Solana RWA 24h Trading Volume · 7D Basket Index';
+  }
+  if (momTitle) momTitle.textContent = isStock ? 'Highest Solana Share (All-Time)' : 'Top Momentum (24h)';
+  if (actTitle) actTitle.textContent = isStock ? 'Largest Solana RWA Mcap' : 'Most Active on Solana';
+
+  if (isStock) {
+    deltaEl.textContent = `${g.stockAbsorptionPct.toFixed(1)}% Global`;
+    deltaEl.className = 'pulse-delta mono pos';
+
+    const issuers = [...(data.issuerBreakdown || [])]
+      .filter((x) => x.marketCapUsd > 0)
+      .sort((a, b) => b.marketCapUsd - a.marketCapUsd)
+      .slice(0, 5);
+    const palette = ['#14F195', '#38bdf8', '#eab308', '#a1a8b3', '#565d6a'];
+    const maxMcap = Math.max(1, ...issuers.map((x) => x.marketCapUsd));
     const w = 340;
     const h = 112;
-    const padX = 6;
-    const padY = 12;
-    const min = Math.min(...series);
-    const max = Math.max(...series);
-    const span = max - min || 1;
-    const coords = series.map((v, i) => {
-      const x = padX + (i / (series.length - 1)) * (w - padX * 2);
-      const y = padY + (h - padY * 2) - ((v - min) / span) * (h - padY * 2);
-      return [x, y];
-    });
-    const linePath = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)},${(h - 4).toFixed(1)} L${coords[0][0].toFixed(1)},${(h - 4).toFixed(1)} Z`;
-    const isUp = series[series.length - 1] >= series[0];
-    const stroke = isUp ? '#22c55e' : '#ef4444';
-    const fill = isUp ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)';
-    chartHost.innerHTML = `
-      <svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Solana RWA 7-day weighted basket trajectory">
-        <path d="${areaPath}" fill="${fill}" />
-        <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        <text x="${w - 4}" y="12" text-anchor="end" fill="#565d6a" font-size="10" font-family="JetBrains Mono,monospace">${max.toFixed(1)}</text>
-        <text x="${w - 4}" y="${h - 6}" text-anchor="end" fill="#565d6a" font-size="10" font-family="JetBrains Mono,monospace">${min.toFixed(1)}</text>
-      </svg>`;
+    const rowH = 21;
+    const barX = 72;
+    const barMaxW = 160;
+    const barsSvg = issuers
+      .map((iss, idx) => {
+        const y = 6 + idx * rowH;
+        const bw = Math.max(3, (iss.marketCapUsd / maxMcap) * barMaxW);
+        const col = palette[idx % palette.length];
+        return `
+          <text x="0" y="${y + 12}" fill="#c9ced6" font-size="10.5" font-family="JetBrains Mono,monospace">${escHtml(iss.issuer)}</text>
+          <rect x="${barX}" y="${y + 3}" width="${barMaxW}" height="10" rx="2.5" fill="#181c24" />
+          <rect x="${barX}" y="${y + 3}" width="${bw.toFixed(1)}" height="10" rx="2.5" fill="${col}" />
+          <text x="${w}" y="${y + 12}" text-anchor="end" fill="#ffffff" font-size="10.5" font-family="JetBrains Mono,monospace">${fmtUsd(iss.marketCapUsd)} · ${iss.mcapSharePct.toFixed(0)}%</text>
+        `;
+      })
+      .join('');
+    chartHost.innerHTML = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="All-time Solana RWA market cap by issuer">${barsSvg}</svg>`;
+  } else {
+    const wDelta = pulse.weightedChange24hPct || 0;
+    const sign = wDelta >= 0 ? '▲ ' : '▼ ';
+    deltaEl.textContent = `${sign}${Math.abs(wDelta).toFixed(2)}%`;
+    deltaEl.className = `pulse-delta mono ${wDelta >= 0 ? 'pos' : 'neg'}`;
+
+    if (series.length >= 2) {
+      const w = 340;
+      const h = 112;
+      const padX = 6;
+      const padY = 12;
+      const min = Math.min(...series);
+      const max = Math.max(...series);
+      const span = max - min || 1;
+      const coords = series.map((v, i) => {
+        const x = padX + (i / (series.length - 1)) * (w - padX * 2);
+        const y = padY + (h - padY * 2) - ((v - min) / span) * (h - padY * 2);
+        return [x, y];
+      });
+      const linePath = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)},${(h - 4).toFixed(1)} L${coords[0][0].toFixed(1)},${(h - 4).toFixed(1)} Z`;
+      const isUp = series[series.length - 1] >= series[0];
+      const stroke = isUp ? '#22c55e' : '#ef4444';
+      const fill = isUp ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)';
+      chartHost.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Solana RWA 7-day weighted basket trajectory">
+          <path d="${areaPath}" fill="${fill}" />
+          <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <text x="${w - 4}" y="12" text-anchor="end" fill="#565d6a" font-size="10" font-family="JetBrains Mono,monospace">${max.toFixed(1)}</text>
+          <text x="${w - 4}" y="${h - 6}" text-anchor="end" fill="#565d6a" font-size="10" font-family="JetBrains Mono,monospace">${min.toFixed(1)}</text>
+        </svg>`;
+    }
   }
+
+  const mcapPool = data.assets.filter((a) => a.solanaMarketCapUsd >= 5_000_000);
+  const momList = isStock
+    ? [...mcapPool]
+        .sort((a, b) => b.stockAbsorptionPct - a.stockAbsorptionPct || b.solanaMarketCapUsd - a.solanaMarketCapUsd)
+        .slice(0, 5)
+    : (pulse.topMomentum || []);
+  const actList = isStock
+    ? [...data.assets].sort((a, b) => b.solanaMarketCapUsd - a.solanaMarketCapUsd).slice(0, 5)
+    : (pulse.mostActive || []);
 
   const renderRows = (list) =>
     list
       .map((item) => {
-        const up = item.change24hPct >= 0;
-        const arrow = up ? '▲' : '▼';
         const imgSrc = safeUrl(item.image);
+        if (isStock) {
+          return `
+          <button class="pulse-row" type="button" data-pulse-id="${escHtml(item.id)}">
+            <span class="pulse-row-left">
+              ${imgSrc ? `<img class="pulse-icon" src="${imgSrc}" alt="${escHtml(item.ticker)}" loading="lazy" />` : ''}
+              <span class="pulse-name">${escHtml(item.name)} <span class="muted mono">${escHtml(item.ticker)}</span></span>
+            </span>
+            <span class="pulse-row-right mono">
+              <span>${fmtUsd(item.solanaMarketCapUsd)}</span>
+              <span class="pos">${item.stockAbsorptionPct.toFixed(0)}% RWA</span>
+            </span>
+          </button>`;
+        }
+        const delta = item.change24hPct;
+        const up = delta >= 0;
+        const arrow = up ? '▲' : '▼';
         return `
         <button class="pulse-row" type="button" data-pulse-id="${escHtml(item.id)}">
           <span class="pulse-row-left">
@@ -255,62 +326,86 @@ function renderPulseStrip(data) {
           </span>
           <span class="pulse-row-right mono">
             <span>${fmtPrice(item.priceUsd)}</span>
-            <span class="${up ? 'pos' : 'neg'}">${arrow} ${Math.abs(item.change24hPct).toFixed(1)}%</span>
+            <span class="${up ? 'pos' : 'neg'}">${arrow} ${Math.abs(delta).toFixed(1)}%</span>
           </span>
         </button>`;
       })
       .join('');
 
-  momHost.innerHTML = renderRows(pulse.topMomentum || []);
-  actHost.innerHTML = renderRows(pulse.mostActive || []);
+  momHost.innerHTML = renderRows(momList);
+  actHost.innerHTML = renderRows(actList);
 }
+
+const WORLD_ASSETS_TAM_USD = 900e12; // Macro context benchmark (~$900T-$1,000T global real & financial assets)
 
 function renderFunnelChart(data) {
   const host = document.getElementById('funnel-chart');
   if (!host) return;
   const g = data.global;
-  const pairedRwaUsd = g.pairedIssuedMarketCapUsd || g.totalIssuedMarketCapUsd;
-  const zoomX = pairedRwaUsd > 0 ? Math.round(g.totalRealWorldMarketCapUsd / pairedRwaUsd) : 1;
-  const solCells = g.stockAbsorptionPct <= 0 ? 0 : Math.max(1, Math.min(100, Math.round(g.stockAbsorptionPct)));
-  const otherRwaUsd = Math.max(0, g.totalIssuedMarketCapUsd - g.totalSolanaMarketCapUsd);
+  const isStock = state.mode === 'stock';
 
-  const tradfiCells = Array.from({ length: 100 }, (_, i) =>
-    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Tokenized RWAs (paired): ${fmtUsd(pairedRwaUsd)} (<1 cell · ${g.tokenizedOfRealWorldPct.toFixed(4)}%)` : 'Untokenized TradFi Market Cap'}"></span>`
+  const tokenizedMcap = g.universeMarketCapUsd || g.totalIssuedMarketCapUsd;
+  const tokenizedOfWorldPct = (tokenizedMcap / WORLD_ASSETS_TAM_USD) * 100;
+
+  const tokenizedCount = g.universeAssetCount || g.trackedCount;
+  const solCount = g.trackedCount;
+  const otherChainCount = Math.max(0, tokenizedCount - solCount);
+  const solCountPct = tokenizedCount > 0 ? (solCount / tokenizedCount) * 100 : 0;
+  const solCountCells = Math.max(1, Math.min(100, Math.round(solCountPct)));
+
+  const univMetric = isStock ? g.universeMarketCapUsd : g.universeVolume24hUsd;
+  const solMetric = isStock ? g.totalSolanaMarketCapUsd : g.totalSolanaVolume24hUsd;
+  const solOfGlobalPct = univMetric > 0 ? (solMetric / univMetric) * 100 : 0;
+
+  const stage1Cells = Array.from({ length: 100 }, (_, i) =>
+    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Global Tokenized RWAs (CoinGecko): ${fmtUsd(tokenizedMcap)} (${tokenizedOfWorldPct.toFixed(4)}% of ~$900T)` : 'Untokenized World Real & Financial Assets (~$900T-$1,000T Est.)'}"></span>`
   ).join('');
 
-  const rwaCells = Array.from({ length: 100 }, (_, i) =>
-    `<span class="w-cell ${i < solCells ? 'solana' : 'rwa-other'}" title="${i < solCells ? `Solana Onchain: ${fmtUsd(g.totalSolanaMarketCapUsd)} (${g.stockAbsorptionPct.toFixed(2)}%)` : `Other Chains: ${fmtUsd(otherRwaUsd)}`}"></span>`
+  const stage2Cells = Array.from({ length: 100 }, (_, i) =>
+    i < solCountCells
+      ? `<span class="w-cell solana" title="Deployed on Solana: ${solCount} RWAs (${solCountPct.toFixed(1)}% of CoinGecko RWAs)"></span>`
+      : `<span class="w-cell rwa-other" title="Other Chains Only: ${otherChainCount} RWAs"></span>`
+  ).join('');
+
+  const stage3Cells = Array.from({ length: 100 }, () =>
+    `<span class="w-cell solana" title="Solana Onchain: ${solCount} RWAs · ${g.activeIssuersCount} SPL Mints · ${fmtUsd(solMetric)} (${solOfGlobalPct.toFixed(2)}% of Global RWA)"></span>`
   ).join('');
 
   host.innerHTML = `
-  <div class="microscope-grid" role="img" aria-label="Microscope zoom from TradFi Real-World Mcap to Global Tokenized RWA and Solana capture">
+  <div class="microscope-grid" role="img" aria-label="3-stage cascade from ~$900T World Real and Financial Assets to Global Tokenized RWAs and Solana Onchain Capture">
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#F5E727">01 · TRADFI REAL-WORLD OCEAN (${g.tradfiBenchmarkedCount} BENCHMARKS)</span>
-        <span class="waffle-total">${fmtUsd(g.totalRealWorldMarketCapUsd)}</span>
+        <span class="waffle-title" style="color:#F5E727">01 · WORLD REAL &amp; FINANCIAL ASSETS</span>
+        <span class="waffle-total">~$900T</span>
       </div>
-      <div class="waffle-matrix">${tradfiCells}</div>
+      <div class="waffle-matrix">${stage1Cells}</div>
       <div class="waffle-legend">
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#F5E727"></span>Untokenized: ${(100 - g.tokenizedOfRealWorldPct).toFixed(3)}%</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized (&lt;1 cell): ${fmtUsd(pairedRwaUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#F5E727"></span>Untokenized (~$900T-$1000T): ${(100 - tokenizedOfWorldPct).toFixed(4)}%</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized: ${fmtUsd(tokenizedMcap)} (${tokenizedOfWorldPct.toFixed(4)}%)</span>
       </div>
-    </div>
-
-    <div class="zoom-bridge" aria-hidden="true">
-      <span class="zoom-factor">${zoomX.toLocaleString('en-US')}× ZOOM</span>
-      <span class="zoom-arrow">⟶</span>
-      <span class="zoom-sub">into ${fmtUsd(g.totalIssuedMarketCapUsd)} RWAs</span>
     </div>
 
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#14F195">02 · INSIDE TOKENIZED RWAS (SOLANA SHARE)</span>
-        <span class="waffle-total">${fmtUsd(g.totalSolanaMarketCapUsd)}</span>
+        <span class="waffle-title" style="color:#38bdf8">02 · GLOBAL TOKENIZED RWAs (${tokenizedCount})</span>
+        <span class="waffle-total">${fmtUsd(univMetric)}</span>
       </div>
-      <div class="waffle-matrix">${rwaCells}</div>
+      <div class="waffle-matrix">${stage2Cells}</div>
       <div class="waffle-legend">
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>Solana: ${g.stockAbsorptionPct.toFixed(2)}% (${solCells}/100)</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Other Chains: ${(100 - g.stockAbsorptionPct).toFixed(2)}%</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>On Solana: ${solCount} RWAs (${solCountPct.toFixed(1)}%)</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Other Chains: ${otherChainCount}</span>
+      </div>
+    </div>
+
+    <div class="waffle-stage">
+      <div class="waffle-head">
+        <span class="waffle-title" style="color:#14F195">03 · RWA IN SOLANA</span>
+        <span class="waffle-total">${solCount} RWAs</span>
+      </div>
+      <div class="waffle-matrix">${stage3Cells}</div>
+      <div class="waffle-legend">
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${fmtUsd(solMetric)} ${isStock ? 'Mcap' : '24h Vol'} (${solOfGlobalPct.toFixed(2)}% Global)</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${g.activeIssuersCount} SPL Mints</span>
       </div>
     </div>
   </div>`;
@@ -400,13 +495,13 @@ function renderAbsorptionChart() {
     .sort((a, b) =>
       isStock
         ? b.solanaMarketCapUsd - a.solanaMarketCapUsd
-        : b.absorptionPct - a.absorptionPct || b.solanaVolume24hUsd - a.solanaVolume24hUsd
+        : b.solanaVolume24hUsd - a.solanaVolume24hUsd || b.solanaLiquidityUsd - a.solanaLiquidityUsd
     )
     .slice(0, 15);
 
   document.getElementById('chart-absorption-title').textContent = isStock
     ? 'Top Solana Onchain RWA Market Cap (All-Time)'
-    : 'Solana Absorption by Asset (24H Flow)';
+    : 'Top Solana RWA 24H DEX Volume & Share';
   document.getElementById('chart-count-pill').textContent = `Top ${sorted.length} of ${filtered.length}`;
 
   const rowH = 26;
@@ -414,22 +509,22 @@ function renderAbsorptionChart() {
   const width = 620;
   const labelW = 66;
   const barX = labelW + 8;
-  const barMaxW = 386;
+  const barMaxW = 376;
   const height = padTop + sorted.length * rowH + 6;
   const maxVal = isStock
     ? Math.max(1, ...sorted.map((a) => a.solanaMarketCapUsd))
-    : Math.max(10, ...sorted.map((a) => a.absorptionPct));
+    : Math.max(1, ...sorted.map((a) => a.solanaVolume24hUsd));
 
   const rowsSvg = sorted
     .map((a, idx) => {
       const y = padTop + idx * rowH;
       const pct = isStock ? a.stockAbsorptionPct : a.absorptionPct;
-      const metricVal = isStock ? a.solanaMarketCapUsd : a.absorptionPct;
+      const metricVal = isStock ? a.solanaMarketCapUsd : a.solanaVolume24hUsd;
       const w = Math.max(metricVal > 0 ? 3 : 0, (metricVal / maxVal) * barMaxW);
-      const col1Text = isStock ? fmtUsd(a.solanaMarketCapUsd) : `${pct.toFixed(1)}%`;
-      const col2Text = isStock ? `${pct.toFixed(0)}% RWA` : fmtUsd(a.solanaVolume24hUsd);
+      const col1Text = isStock ? fmtUsd(a.solanaMarketCapUsd) : fmtUsd(a.solanaVolume24hUsd);
+      const col2Text = isStock ? `${pct.toFixed(0)}% RWA` : `${pct.toFixed(1)}% share`;
       const barColor = a.untapped ? '#565d6a' : '#14F195';
-      const tip = `${a.ticker} (${a.name}): ${isStock ? `${fmtUsd(a.solanaMarketCapUsd)} Solana Mcap (${pct.toFixed(1)}% of Global RWA)` : `${pct.toFixed(2)}% Solana 24h share · ${fmtUsd(a.solanaVolume24hUsd)}`} — Click to inspect issuers`;
+      const tip = `${a.ticker} (${a.name}): ${isStock ? `${fmtUsd(a.solanaMarketCapUsd)} Solana Mcap (${pct.toFixed(1)}% of Global RWA)` : `${fmtUsd(a.solanaVolume24hUsd)} Solana 24h Vol (${pct.toFixed(2)}% global share)`} — Click to inspect issuers`;
       return `
       <g class="chart-bar-group" data-chart-id="${escHtml(a.id)}">
         <title>${escHtml(tip)}</title>
@@ -627,7 +722,7 @@ function renderTable() {
       const delta7Class = a.trend7dPct >= 0 ? 'pos' : 'neg';
       const delta7Sign = a.trend7dPct >= 0 ? '+' : '';
       const pct = isStock ? a.stockAbsorptionPct : a.absorptionPct;
-      const barW = Math.max(pct > 0 ? 3 : 0, Math.min(100, pct));
+      const barW = pct >= 0.01 ? Math.max(3, Math.min(100, pct)) : 0;
 
       const activeIssuers = a.issuers.filter((i) => i.liquidityUsd > 0 || i.volume24hUsd > 0 || i.marketCapUsd > 0);
       const issuerBadges = activeIssuers
@@ -635,7 +730,7 @@ function renderTable() {
         .join('');
 
       const statusBadge = a.untapped
-        ? '<span class="untapped-tag">Untapped on Solana</span>'
+        ? `<span class="untapped-tag">Untapped on Solana</span>${issuerBadges}`
         : issuerBadges;
 
       const imgSrc = safeUrl(a.image);
@@ -648,9 +743,7 @@ function renderTable() {
         ? `Sol Mcap: ${fmtUsd(a.solanaMarketCapUsd)} / ${fmtUsd(a.issuedMarketCapUsd)}`
         : `Sol Vol: ${fmtUsd(a.solanaVolume24hUsd)} / ${fmtUsd(a.globalVolume24hUsd)}`;
 
-      const tradfiSub = a.realWorldMarketCapUsd > 0
-        ? `TradFi: ${fmtUsd(a.realWorldMarketCapUsd)} (${a.tokenizedOfRealWorldPct.toFixed(4)}% tok)`
-        : `Global RWA: ${fmtUsd(a.issuedMarketCapUsd)} (${a.depthRatioPct.toFixed(2)}% depth)`;
+      const globalSub = `Global RWA: ${fmtUsd(a.issuedMarketCapUsd)} (${a.depthRatioPct.toFixed(1)}% TVL/Mcap)`;
 
       const isExpanded = state.expandedId === a.id;
       const solscanHref = safeUrl(a.solscanUrl);
@@ -665,7 +758,7 @@ function renderTable() {
             <div class="asset-info">
               <div class="asset-top">
                 <span class="ticker">${escHtml(a.ticker)}</span>
-                <span class="muted mono">${escHtml(a.name)}</span>
+                <span class="asset-name muted mono" title="${escHtml(a.name)}">${escHtml(a.name)}</span>
                 <span class="cat-tag">${escHtml(a.category)}</span>
                 ${statusBadge}
               </div>
@@ -686,7 +779,7 @@ function renderTable() {
         <td>
           <div class="trend-cell">
             ${sparklineSvg(a.sparkline7d, a.trend7dPct)}
-            <div>
+            <div class="trend-nums">
               <span class="mono ${delta7Class}">${delta7Sign}${a.trend7dPct.toFixed(2)}% <span class="muted">7d</span></span>
               <span class="liq-sub mono ${delta24Class}">${delta24Sign}${a.change24hPct.toFixed(2)}% <span class="muted">24h</span></span>
             </div>
@@ -694,7 +787,7 @@ function renderTable() {
         </td>
         <td>
           <span class="mono">${fmtUsd(a.solanaLiquidityUsd)} DEX Liq</span>
-          <span class="liq-sub mono">${tradfiSub}</span>
+          <span class="liq-sub mono">${globalSub}</span>
         </td>
         <td class="right">
           <div class="row-actions">

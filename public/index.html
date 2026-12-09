@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Solana RWA Absorption Meter — Live TradFi to Solana Capital Index | TargetsFi</title>
-  <meta name="description" content="Live multi-issuer editorial index tracking how much traditional stock, ETF, and commodity liquidity Solana absorbs across 91 RWAs and 203 verified SPL mints." />
+  <title>Solana RWA Absorption Meter — Live CoinGecko RWA Index | TargetsFi</title>
+  <meta name="description" content="100% live CoinGecko API multi-issuer index tracking how much global tokenized stock, ETF, Pre-IPO, and commodity liquidity Solana absorbs across 270 RWAs and 501 verified SPL mints." />
   <meta name="theme-color" content="#07080a" />
   <link rel="canonical" href="https://srwaabs.vercel.app/" />
   <link rel="icon" type="image/png" href="/TargesFi%20Logo.png" />
   <link rel="apple-touch-icon" href="/TargesFi%20Logo.png" />
   <meta property="og:title" content="Solana RWA Absorption Meter" />
-  <meta property="og:description" content="TradFi Real-World Mcap vs. Global Tokenized RWAs vs. Solana Multi-Issuer DEX Liquidity." />
+  <meta property="og:description" content="Global CoinGecko Tokenized RWAs vs. Solana Multi-Issuer DEX Liquidity &amp; Circulating Mcap." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://srwaabs.vercel.app/" />
   <meta property="og:image" content="https://srwaabs.vercel.app/og-card.png" />
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=8" />
+  <link rel="stylesheet" href="/style.css?v=12" />
 </head>
 <body>
   <div class="shell">
@@ -97,7 +97,7 @@
                 <span class="pulse-vol mono" id="pulse-vol">--</span>
                 <span class="pulse-delta mono" id="pulse-delta">--%</span>
               </div>
-              <span class="pulse-sub">Solana RWA 24h Trading Volume · 7D Basket Index</span>
+              <span class="pulse-sub" id="pulse-sub">Solana RWA 24h Trading Volume · 7D Basket Index</span>
             </div>
           </div>
           <div id="pulse-chart" class="svg-host"></div>
@@ -106,7 +106,7 @@
         <div class="pulse-card">
           <div class="pulse-card-title">
             <span class="pulse-dot pulse-dot-sky" aria-hidden="true"></span>
-            <span>Top Momentum (24h)</span>
+            <span id="pulse-mom-title">Top Momentum (24h)</span>
           </div>
           <div id="pulse-momentum" class="pulse-list"></div>
         </div>
@@ -114,7 +114,7 @@
         <div class="pulse-card">
           <div class="pulse-card-title">
             <span class="pulse-dot pulse-dot-green" aria-hidden="true"></span>
-            <span>Most Active on Solana</span>
+            <span id="pulse-act-title">Most Active on Solana</span>
           </div>
           <div id="pulse-active" class="pulse-list"></div>
         </div>
@@ -155,8 +155,8 @@
 
         <div class="funnel-panel">
           <div class="panel-head">
-            <span class="eyebrow">CAPITAL MIGRATION MICROSCOPE · TRADFI → GLOBAL RWA → SOLANA</span>
-            <span class="mono muted tiny" id="funnel-summary-tag">True-Scale Waffle + Zoom</span>
+            <span class="eyebrow">CAPITAL MIGRATION MICROSCOPE · WORLD ASSETS (~$900T EST.) → GLOBAL TOKENIZED RWA → SOLANA</span>
+            <span class="mono muted tiny" id="funnel-summary-tag">100% Live CoinGecko API</span>
           </div>
           <div id="funnel-chart"></div>
         </div>
@@ -229,7 +229,7 @@
                 <th>Asset / Solana Issuers <span class="th-hint">(click row to expand)</span></th>
                 <th id="th-absorption" class="sortable" data-sort="absorption" tabindex="0" aria-sort="none">Solana Absorption (24H) ↕</th>
                 <th>7D / 24H Trend</th>
-                <th id="th-liq" class="sortable" data-sort="liq" tabindex="0" aria-sort="none">Real Liquidity / TradFi TAM ↕</th>
+                <th id="th-liq" class="sortable" data-sort="liq" tabindex="0" aria-sort="none">Real Liquidity / Global RWA ↕</th>
                 <th class="right">Media Card</th>
               </tr>
             </thead>
@@ -258,12 +258,12 @@
           <article class="process-card">
             <span class="process-num mono">02</span>
             <h3 class="process-title">Compare Real Scale</h3>
-            <p class="process-desc">The <strong>Microscope Zoom</strong> shows how much of traditional markets is still untokenized — and how big Solana's slice already is inside tokenized assets.</p>
+            <p class="process-desc">The <strong>Microscope Zoom</strong> compares all global tokenized RWAs tracked on CoinGecko against the Solana-listed cohort and Solana's active onchain capture.</p>
           </article>
           <article class="process-card">
             <span class="process-num mono">03</span>
             <h3 class="process-title">Explore Any Asset</h3>
-            <p class="process-desc">Search or click any row in the Radar to see every Solana provider side-by-side (xStocks, Backpack, Ondo &amp; more) with direct links to real liquidity.</p>
+            <p class="process-desc">Search or click any row in the Radar to see every Solana provider side-by-side (xStocks, Backpack, Ondo, PreStocks &amp; more) with direct links to real liquidity.</p>
           </article>
           <article class="process-card">
             <span class="process-num mono">04</span>
@@ -335,6 +335,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=8"></script>
+  <script type="module" src="/app.js?v=17"></script>
 </body>
 </html>
