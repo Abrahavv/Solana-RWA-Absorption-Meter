@@ -63,7 +63,7 @@ async function main() {
   assert.ok(Math.abs(sumSolMcap - data.global.totalSolanaMarketCapUsd) < 1e-4, 'Solana Mcap sum mismatch');
   assert.ok(Math.abs(sumIssMcap - data.global.totalSolanaMarketCapUsd) < 1e-2, 'Issuer breakdown Mcap sum mismatch');
   const tied100 = data.assets.filter((a) => a.stockAbsorptionPct >= 99.99).length;
-  assert.ok(tied100 < 10, `Excessive 100% Mcap ties (${tied100}), FDV inflation regression`);
+  assert.ok(tied100 < data.assets.length * 0.1, `Excessive 100% Mcap ties (${tied100}/${data.assets.length}), FDV inflation regression`);
   passed++;
 
   // 5. Paired TradFi denominator parity

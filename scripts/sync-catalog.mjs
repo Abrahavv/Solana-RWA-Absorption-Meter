@@ -186,8 +186,9 @@ async function main() {
   const apiKey = await loadApiKey();
   const headers = { 'x-cg-pro-api-key': apiKey };
 
-  const [rwas, coins] = await Promise.all([
-    fetchJsonChecked(`${CG_BASE}/rwas/markets?per_page=100&page=1`, headers),
+  const [rwas, rwaList, coins] = await Promise.all([
+    fetchJsonChecked(`${CG_BASE}/rwas/markets?per_page=250&page=1`, headers),
+    fetchJsonChecked(`${CG_BASE}/rwas/list`, headers),
     fetchJsonChecked(`${CG_BASE}/coins/list?include_platform=true`, headers),
   ]);
 
@@ -226,6 +227,34 @@ async function main() {
       }
     }
 
+    if (dedup.length === 0) continue;
+
+    seenIds.add(rwa.id);
+    catalog.push({
+      id: rwa.id,
+      ticker: String(rwa.symbol || '').toUpperCase(),
+      name: rwa.name,
+      category: COMMODITY_CATEGORY_IDS.has(rwa.id) ? 'commodity' : (rwa.asset_type || 'stock'),
+      realWorldMarketCapUsd: TRADFI_MCAP_REF[rwa.id] || 0,
+      solanaIssuers: dedup,
+    });
+  }
+
+  // Include 100% of remaining Backpack Securities RWAs from /rwas/list even if ranked > 250
+  for (const rwa of rwaList) {
+    if (!rwa?.id || seenIds.has(rwa.id)) continue;
+    const sym = String(rwa.symbol || '').toLowerCase();
+    const matched = (bySymbol.get(sym) || []).map(({ issuer, symbol, mint }) => ({ issuer, symbol, mint }));
+    if (!matched.some((m) => m.issuer === 'Backpack')) continue;
+
+    const dedup = [];
+    const seenMints = new Set();
+    for (const m of matched) {
+      if (!seenMints.has(m.mint)) {
+        seenMints.add(m.mint);
+        dedup.push(m);
+      }
+    }
     if (dedup.length === 0) continue;
 
     seenIds.add(rwa.id);

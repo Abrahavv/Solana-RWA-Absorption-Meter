@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=7" />
+  <link rel="stylesheet" href="/style.css?v=8" />
 </head>
 <body>
   <div class="shell">
@@ -89,6 +89,37 @@
     </header>
 
     <main id="app-main" class="is-loading">
+      <section class="pulse-grid" aria-label="Solana RWA Market Pulse">
+        <div class="pulse-card">
+          <div class="pulse-head">
+            <div>
+              <div class="pulse-vol-row">
+                <span class="pulse-vol mono" id="pulse-vol">--</span>
+                <span class="pulse-delta mono" id="pulse-delta">--%</span>
+              </div>
+              <span class="pulse-sub">Solana RWA 24h Trading Volume · 7D Basket Index</span>
+            </div>
+          </div>
+          <div id="pulse-chart" class="svg-host"></div>
+        </div>
+
+        <div class="pulse-card">
+          <div class="pulse-card-title">
+            <span class="pulse-dot pulse-dot-sky" aria-hidden="true"></span>
+            <span>Top Momentum (24h)</span>
+          </div>
+          <div id="pulse-momentum" class="pulse-list"></div>
+        </div>
+
+        <div class="pulse-card">
+          <div class="pulse-card-title">
+            <span class="pulse-dot pulse-dot-green" aria-hidden="true"></span>
+            <span>Most Active on Solana</span>
+          </div>
+          <div id="pulse-active" class="pulse-list"></div>
+        </div>
+      </section>
+
       <section class="hero" aria-label="Global Absorption Index">
         <div class="hero-top">
           <div class="hero-metric">
@@ -304,6 +335,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=7"></script>
+  <script type="module" src="/app.js?v=8"></script>
 </body>
 </html>

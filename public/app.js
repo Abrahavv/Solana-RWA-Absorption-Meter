@@ -197,6 +197,74 @@ function openMediaModal(assetId = null) {
     });
 }
 
+function renderPulseStrip(data) {
+  const pulse = data.pulse;
+  if (!pulse) return;
+  const volEl = document.getElementById('pulse-vol');
+  const deltaEl = document.getElementById('pulse-delta');
+  const chartHost = document.getElementById('pulse-chart');
+  const momHost = document.getElementById('pulse-momentum');
+  const actHost = document.getElementById('pulse-active');
+  if (!volEl || !chartHost || !momHost || !actHost) return;
+
+  volEl.textContent = fmtUsd(data.global.totalSolanaVolume24hUsd);
+  const wDelta = pulse.weightedChange24hPct || 0;
+  const sign = wDelta >= 0 ? '▲ ' : '▼ ';
+  deltaEl.textContent = `${sign}${Math.abs(wDelta).toFixed(2)}%`;
+  deltaEl.className = `pulse-delta mono ${wDelta >= 0 ? 'pos' : 'neg'}`;
+
+  const series = pulse.basketSeries7d || [];
+  if (series.length >= 2) {
+    const w = 340;
+    const h = 112;
+    const padX = 6;
+    const padY = 12;
+    const min = Math.min(...series);
+    const max = Math.max(...series);
+    const span = max - min || 1;
+    const coords = series.map((v, i) => {
+      const x = padX + (i / (series.length - 1)) * (w - padX * 2);
+      const y = padY + (h - padY * 2) - ((v - min) / span) * (h - padY * 2);
+      return [x, y];
+    });
+    const linePath = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)},${(h - 4).toFixed(1)} L${coords[0][0].toFixed(1)},${(h - 4).toFixed(1)} Z`;
+    const isUp = series[series.length - 1] >= series[0];
+    const stroke = isUp ? '#22c55e' : '#ef4444';
+    const fill = isUp ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)';
+    chartHost.innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Solana RWA 7-day weighted basket trajectory">
+        <path d="${areaPath}" fill="${fill}" />
+        <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="${w - 4}" y="12" text-anchor="end" fill="#565d6a" font-size="10" font-family="JetBrains Mono,monospace">${max.toFixed(1)}</text>
+        <text x="${w - 4}" y="${h - 6}" text-anchor="end" fill="#565d6a" font-size="10" font-family="JetBrains Mono,monospace">${min.toFixed(1)}</text>
+      </svg>`;
+  }
+
+  const renderRows = (list) =>
+    list
+      .map((item) => {
+        const up = item.change24hPct >= 0;
+        const arrow = up ? '▲' : '▼';
+        const imgSrc = safeUrl(item.image);
+        return `
+        <button class="pulse-row" type="button" data-pulse-id="${escHtml(item.id)}">
+          <span class="pulse-row-left">
+            ${imgSrc ? `<img class="pulse-icon" src="${imgSrc}" alt="${escHtml(item.ticker)}" loading="lazy" />` : ''}
+            <span class="pulse-name">${escHtml(item.name)} <span class="muted mono">${escHtml(item.ticker)}</span></span>
+          </span>
+          <span class="pulse-row-right mono">
+            <span>${fmtPrice(item.priceUsd)}</span>
+            <span class="${up ? 'pos' : 'neg'}">${arrow} ${Math.abs(item.change24hPct).toFixed(1)}%</span>
+          </span>
+        </button>`;
+      })
+      .join('');
+
+  momHost.innerHTML = renderRows(pulse.topMomentum || []);
+  actHost.innerHTML = renderRows(pulse.mostActive || []);
+}
+
 function renderFunnelChart(data) {
   const host = document.getElementById('funnel-chart');
   if (!host) return;
@@ -494,6 +562,7 @@ function renderHero(data) {
 
   syncSortAria();
   updateCategoryCounts(data);
+  renderPulseStrip(data);
   renderFunnelChart(data);
   renderVerdictChart(data);
   renderVolumeThermometer(data);
@@ -743,6 +812,26 @@ document.getElementById('asset-rows').addEventListener('click', (e) => {
     state.expandedId = state.expandedId === id ? null : id;
     renderTable();
   }
+});
+
+document.querySelector('.pulse-grid')?.addEventListener('click', (e) => {
+  const rowBtn = e.target.closest('[data-pulse-id]');
+  if (!rowBtn || !state.data) return;
+  const id = rowBtn.dataset.pulseId;
+  state.category = 'all';
+  state.search = '';
+  document.getElementById('search-input').value = '';
+  document.querySelectorAll('.filter-btn').forEach((b) => {
+    const active = b.dataset.cat === 'all';
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  state.showAll = true;
+  state.expandedId = id;
+  renderAbsorptionChart();
+  renderTable();
+  const row = document.querySelector(`tr[data-row-id="${CSS.escape(id)}"]`);
+  if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
 document.getElementById('absorption-chart').addEventListener('click', (e) => {
