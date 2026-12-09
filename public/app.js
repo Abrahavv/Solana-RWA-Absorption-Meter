@@ -399,8 +399,8 @@ function renderFunnelChart(data) {
 
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#14F195">03 · RWA IN SOLANA</span>
-        <span class="waffle-total">${solCount} RWAs</span>
+        <span class="waffle-title" style="color:#14F195">03 · RWA IN SOLANA (${solCount})</span>
+        <span class="waffle-total">${fmtUsd(solMetric)}</span>
       </div>
       <div class="waffle-matrix">${stage3Cells}</div>
       <div class="waffle-legend">
