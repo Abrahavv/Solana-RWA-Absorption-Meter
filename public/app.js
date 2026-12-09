@@ -10,6 +10,21 @@ const state = {
 };
 
 let toastTimer = null;
+let modalSeq = 0;
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  return /^https:\/\//i.test(url) ? escHtml(url) : '';
+}
 
 function fmtUsd(n) {
   if (!Number.isFinite(n) || n <= 0) return '$0';
@@ -63,7 +78,10 @@ function sparklineSvg(series, trendPct) {
 function renderPngBlob(assetId = null) {
   const svgUrl = buildCardUrl(assetId);
   return fetch(svgUrl)
-    .then((res) => res.text())
+    .then((res) => {
+      if (!res.ok) throw new Error(`Card HTTP ${res.status}`);
+      return res.text();
+    })
     .then(
       (svgText) =>
         new Promise((resolve, reject) => {
@@ -102,16 +120,20 @@ function copyPngToClipboardSync(assetId = null) {
 }
 
 async function downloadPng(assetId = null) {
-  const asset = assetId && state.data ? state.data.assets.find((a) => a.id === assetId) : null;
-  const slug = (asset ? asset.ticker : 'index').toLowerCase();
-  const pngBlob = await renderPngBlob(assetId);
-  const url = URL.createObjectURL(pngBlob);
-  const link = document.createElement('a');
-  link.download = `solana-rwa-${slug}-${state.mode}.png`;
-  link.href = url;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`Downloaded ${link.download}`);
+  try {
+    const asset = assetId && state.data ? state.data.assets.find((a) => a.id === assetId) : null;
+    const slug = (asset ? asset.ticker : 'index').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    const pngBlob = await renderPngBlob(assetId);
+    const url = URL.createObjectURL(pngBlob);
+    const link = document.createElement('a');
+    link.download = `solana-rwa-${slug || 'index'}-${state.mode}.png`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Downloaded ${link.download}`);
+  } catch {
+    showToast('Failed to export PNG card');
+  }
 }
 
 async function copyEmbed(assetId = null) {
@@ -119,7 +141,7 @@ async function copyEmbed(assetId = null) {
   const asset = assetId && state.data ? state.data.assets.find((a) => a.id === assetId) : null;
   const cardPath = buildCardUrl(assetId);
   const alt = asset ? `${asset.ticker} Solana RWA Absorption` : 'Solana RWA Absorption Meter';
-  const snippet = `<img src="${origin}${cardPath}" alt="${alt}" width="1200" height="630" />`;
+  const snippet = `<img src="${origin}${cardPath}" alt="${alt.replace(/"/g, '')}" width="1200" height="630" />`;
   await navigator.clipboard.writeText(snippet);
   showToast('Copied live <img> embed for Substack / newsletter');
 }
@@ -137,7 +159,7 @@ function buildTweetText(assetId = null) {
     return `${asset.ticker} (${asset.name}) remains Untapped on Solana (${asset.absorptionPct.toFixed(2)}% share, ${fmtUsd(asset.solanaLiquidityUsd)} DEX liquidity). @coingecko_api @superteam`;
   }
   if (isStock) {
-    return `Solana holds ${asset.stockAbsorptionPct.toFixed(2)}% of ${asset.ticker} tokenized market cap (${fmtUsd(asset.solanaMarketCapUsd)} onchain Mcap, ${fmtUsd(asset.solanaLiquidityUsd)} DEX liquidity). @coingecko_api @superteam`;
+    return `Solana holds ${asset.stockAbsorptionPct.toFixed(2)}% of ${asset.ticker} tokenized market cap (${fmtUsd(asset.solanaMarketCapUsd)} circulating onchain Mcap, ${fmtUsd(asset.solanaLiquidityUsd)} DEX liquidity). @coingecko_api @superteam`;
   }
   return `Solana absorbs ${asset.absorptionPct.toFixed(2)}% of ${asset.ticker} 24h tokenized volume (${fmtUsd(asset.solanaVolume24hUsd)} 24h vol, ${fmtUsd(asset.solanaLiquidityUsd)} DEX liquidity). @coingecko_api @superteam`;
 }
@@ -149,6 +171,7 @@ function openXIntent(text) {
 }
 
 function openMediaModal(assetId = null) {
+  const seq = ++modalSeq;
   state.modalAssetId = assetId;
   const modal = document.getElementById('card-modal');
   const img = document.getElementById('modal-img');
@@ -163,9 +186,9 @@ function openMediaModal(assetId = null) {
   copyBtn.textContent = '1. Copy PNG Image';
   modal.hidden = false;
 
-  // Attempt synchronous user-gesture PNG copy immediately when opening Share modal
   copyPngToClipboardSync(assetId)
     .then(() => {
+      if (seq !== modalSeq || modal.hidden) return;
       copyBtn.textContent = '✓ PNG Copied to Clipboard';
       showToast('PNG copied! Click "2. Open X Composer" and press Ctrl+V');
     })
@@ -178,18 +201,15 @@ function renderFunnelChart(data) {
   const host = document.getElementById('funnel-chart');
   if (!host) return;
   const g = data.global;
-  const zoomX = g.totalIssuedMarketCapUsd > 0
-    ? Math.round(g.totalRealWorldMarketCapUsd / g.totalIssuedMarketCapUsd)
-    : 1;
-  const solCells = Math.max(1, Math.min(100, Math.round(g.stockAbsorptionPct)));
+  const pairedRwaUsd = g.pairedIssuedMarketCapUsd || g.totalIssuedMarketCapUsd;
+  const zoomX = pairedRwaUsd > 0 ? Math.round(g.totalRealWorldMarketCapUsd / pairedRwaUsd) : 1;
+  const solCells = g.stockAbsorptionPct <= 0 ? 0 : Math.max(1, Math.min(100, Math.round(g.stockAbsorptionPct)));
   const otherRwaUsd = Math.max(0, g.totalIssuedMarketCapUsd - g.totalSolanaMarketCapUsd);
 
-  // Stage 1: 100 cells = 100% TradFi ocean (99 yellow untokenized + 1 highlighted sky-blue micro-cell = ALL tokenized RWAs)
   const tradfiCells = Array.from({ length: 100 }, (_, i) =>
-    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Tokenized RWAs: ${fmtUsd(g.totalIssuedMarketCapUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)` : 'Untokenized TradFi Market Cap'}"></span>`
+    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Tokenized RWAs (paired): ${fmtUsd(pairedRwaUsd)} (<1 cell · ${g.tokenizedOfRealWorldPct.toFixed(4)}%)` : 'Untokenized TradFi Market Cap'}"></span>`
   ).join('');
 
-  // Stage 2 (Zoomed In): 100 cells = 100% Global Tokenized RWAs (solCells green = Solana, rest sky-blue = Other Chains)
   const rwaCells = Array.from({ length: 100 }, (_, i) =>
     `<span class="w-cell ${i < solCells ? 'solana' : 'rwa-other'}" title="${i < solCells ? `Solana Onchain: ${fmtUsd(g.totalSolanaMarketCapUsd)} (${g.stockAbsorptionPct.toFixed(2)}%)` : `Other Chains: ${fmtUsd(otherRwaUsd)}`}"></span>`
   ).join('');
@@ -198,20 +218,20 @@ function renderFunnelChart(data) {
   <div class="microscope-grid" role="img" aria-label="Microscope zoom from TradFi Real-World Mcap to Global Tokenized RWA and Solana capture">
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#F5E727">01 · TRADFI REAL-WORLD OCEAN</span>
+        <span class="waffle-title" style="color:#F5E727">01 · TRADFI REAL-WORLD OCEAN (${g.tradfiBenchmarkedCount} BENCHMARKS)</span>
         <span class="waffle-total">${fmtUsd(g.totalRealWorldMarketCapUsd)}</span>
       </div>
       <div class="waffle-matrix">${tradfiCells}</div>
       <div class="waffle-legend">
         <span class="waffle-legend-item"><span class="w-swatch" style="background:#F5E727"></span>Untokenized: ${(100 - g.tokenizedOfRealWorldPct).toFixed(3)}%</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized: ${fmtUsd(g.totalIssuedMarketCapUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)</span>
+        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized (&lt;1 cell): ${fmtUsd(pairedRwaUsd)} (${g.tokenizedOfRealWorldPct.toFixed(4)}%)</span>
       </div>
     </div>
 
     <div class="zoom-bridge" aria-hidden="true">
       <span class="zoom-factor">${zoomX.toLocaleString('en-US')}× ZOOM</span>
       <span class="zoom-arrow">⟶</span>
-      <span class="zoom-sub">into ${fmtUsd(g.totalIssuedMarketCapUsd)}</span>
+      <span class="zoom-sub">into ${fmtUsd(g.totalIssuedMarketCapUsd)} RWAs</span>
     </div>
 
     <div class="waffle-stage">
@@ -245,14 +265,23 @@ function renderVerdictChart(data) {
 
   const palette = ['#14F195', '#38bdf8', '#eab308', '#a1a8b3', '#565d6a'];
   const w = 440;
-  const barW = 440;
+  const gap = 2;
+  const totalGaps = Math.max(0, issuers.length - 1) * gap;
+  const availW = w - totalGaps;
+
+  const rawWidths = issuers.map((iss) => {
+    const share = isStock ? iss.mcapSharePct : iss.volumeSharePct;
+    return Math.max(4, (share / 100) * availW);
+  });
+  const rawSum = rawWidths.reduce((s, v) => s + v, 0) || 1;
+  const normWidths = rawWidths.map((v) => (v / rawSum) * availW);
+
   let offset = 0;
   const segs = issuers
-    .map((iss, idx) => {
-      const share = isStock ? iss.mcapSharePct : iss.volumeSharePct;
-      const segW = Math.max(4, (share / 100) * barW);
+    .map((_, idx) => {
+      const segW = normWidths[idx];
       const rect = `<rect x="${offset.toFixed(1)}" y="6" width="${segW.toFixed(1)}" height="14" rx="2" fill="${palette[idx % palette.length]}"/>`;
-      offset += segW + 2;
+      offset += segW + gap;
       return rect;
     })
     .join('');
@@ -264,7 +293,7 @@ function renderVerdictChart(data) {
       const share = isStock ? iss.mcapSharePct : iss.volumeSharePct;
       return `
       <rect x="0" y="${y - 9}" width="8" height="8" rx="2" fill="${palette[idx % palette.length]}"/>
-      <text x="16" y="${y}" fill="#ffffff" font-size="12" font-weight="600" font-family="JetBrains Mono,monospace">${iss.issuer}</text>
+      <text x="16" y="${y}" fill="#ffffff" font-size="12" font-weight="600" font-family="JetBrains Mono,monospace">${escHtml(iss.issuer)}</text>
       <text x="155" y="${y}" fill="#8b929e" font-size="11.5" font-family="JetBrains Mono,monospace">${iss.activeMints} mints</text>
       <text x="315" y="${y}" text-anchor="end" fill="#ffffff" font-size="11.5" font-family="JetBrains Mono,monospace">${fmtUsd(usdVal)}</text>
       <text x="${w}" y="${y}" text-anchor="end" fill="#8b929e" font-size="11.5" font-family="JetBrains Mono,monospace">${share.toFixed(1)}%</text>`;
@@ -332,10 +361,11 @@ function renderAbsorptionChart() {
       const col1Text = isStock ? fmtUsd(a.solanaMarketCapUsd) : `${pct.toFixed(1)}%`;
       const col2Text = isStock ? `${pct.toFixed(0)}% RWA` : fmtUsd(a.solanaVolume24hUsd);
       const barColor = a.untapped ? '#565d6a' : '#14F195';
+      const tip = `${a.ticker} (${a.name}): ${isStock ? `${fmtUsd(a.solanaMarketCapUsd)} Solana Mcap (${pct.toFixed(1)}% of Global RWA)` : `${pct.toFixed(2)}% Solana 24h share · ${fmtUsd(a.solanaVolume24hUsd)}`} — Click to inspect issuers`;
       return `
-      <g class="chart-bar-group" data-chart-id="${a.id}">
-        <title>${a.ticker} (${a.name}): ${isStock ? `${fmtUsd(a.solanaMarketCapUsd)} Solana Mcap (${pct.toFixed(1)}% of Global RWA)` : `${pct.toFixed(2)}% Solana 24h share · ${fmtUsd(a.solanaVolume24hUsd)}`} — Click to inspect issuers</title>
-        <text x="0" y="${y + 15}" fill="#ffffff" font-size="11.5" font-weight="600" font-family="JetBrains Mono,monospace">${a.ticker}</text>
+      <g class="chart-bar-group" data-chart-id="${escHtml(a.id)}">
+        <title>${escHtml(tip)}</title>
+        <text x="0" y="${y + 15}" fill="#ffffff" font-size="11.5" font-weight="600" font-family="JetBrains Mono,monospace">${escHtml(a.ticker)}</text>
         <rect class="chart-bar-bg" x="${barX}" y="${y + 5}" width="${barMaxW}" height="12" rx="3" fill="#181c24"/>
         <rect x="${barX}" y="${y + 5}" width="${w.toFixed(1)}" height="12" rx="3" fill="${barColor}"/>
         <text x="${barX + barMaxW + 10}" y="${y + 15}" fill="#ffffff" font-size="11" font-family="JetBrains Mono,monospace">${col1Text}</text>
@@ -366,9 +396,9 @@ function renderVolumeThermometer(data) {
   const w = 420;
   const h = 210;
   const trackX = 24;
-  const trackW = 372;
+  const trackW = 362;
   const trackY = 104;
-  const fillW = Math.max(10, Math.round(ratio * trackW));
+  const fillW = vol <= 0 ? 0 : Math.max(8, Math.round(ratio * trackW));
 
   const ticks = [
     { label: '$0', val: 0 },
@@ -395,8 +425,7 @@ function renderVolumeThermometer(data) {
     <text x="${trackX}" y="74" fill="#ffffff" font-size="40" font-weight="700" font-family="JetBrains Mono,monospace">${fmtUsd(vol)}</text>
     <text x="${trackX + trackW}" y="70" text-anchor="end" fill="#8b929e" font-size="12" font-family="JetBrains Mono,monospace">${data.global.absorptionPct.toFixed(2)}% global</text>
     <rect x="${trackX}" y="${trackY}" width="${trackW}" height="16" rx="8" fill="#181c24" stroke="#2c323e" stroke-width="1"/>
-    <rect x="${trackX}" y="${trackY}" width="${fillW}" height="16" rx="8" fill="#14F195"/>
-    <circle cx="${trackX + fillW}" cy="${trackY + 8}" r="5" fill="#07080a" stroke="#14F195" stroke-width="2.5"/>
+    ${fillW > 0 ? `<rect x="${trackX}" y="${trackY}" width="${fillW}" height="16" rx="8" fill="#14F195"/><circle cx="${trackX + fillW}" cy="${trackY + 8}" r="5" fill="#07080a" stroke="#14F195" stroke-width="2.5"/>` : ''}
     ${ticksSvg}
     <text x="${trackX}" y="186" fill="#565d6a" font-size="10.5" font-family="JetBrains Mono,monospace">Log scale ($0 – $100M/day) · ${data.global.trackedCount} RWAs tracked</text>
   </svg>`;
@@ -407,7 +436,7 @@ function renderVolumeThermometer(data) {
     topDrivers
       .map((a) => {
         const shareOfSol = vol > 0 ? (a.solanaVolume24hUsd / vol) * 100 : 0;
-        return `<div class="driver-row"><span>${a.ticker} <span class="muted">${a.name}</span></span><span>${fmtUsd(a.solanaVolume24hUsd)} <span class="muted">(${shareOfSol.toFixed(1)}%)</span></span></div>`;
+        return `<div class="driver-row"><span>${escHtml(a.ticker)} <span class="muted">${escHtml(a.name)}</span></span><span>${fmtUsd(a.solanaVolume24hUsd)} <span class="muted">(${shareOfSol.toFixed(1)}%)</span></span></div>`;
       })
       .join('');
 }
@@ -423,6 +452,12 @@ function updateCategoryCounts(data) {
   document.getElementById('filter-commodity-btn').textContent = `Commodities (${counts.commodity})`;
 }
 
+function syncSortAria() {
+  document.querySelectorAll('th.sortable').forEach((th) => {
+    th.setAttribute('aria-sort', state.sort === th.dataset.sort ? 'descending' : 'none');
+  });
+}
+
 function renderHero(data) {
   const g = data.global;
   const isStock = state.mode === 'stock';
@@ -434,7 +469,7 @@ function renderHero(data) {
     : 'SOLANA RWA ABSORPTION INDEX (24H FLOW)';
   document.getElementById('global-pct').textContent = `${pct.toFixed(1)}%`;
   document.getElementById('global-vol-caption').textContent = isStock
-    ? `Solana Onchain Mcap: ${fmtUsd(g.totalSolanaMarketCapUsd)} vs Global Tokenized Mcap: ${fmtUsd(g.totalIssuedMarketCapUsd)}`
+    ? `Solana Circulating Mcap: ${fmtUsd(g.totalSolanaMarketCapUsd)} vs Global Tokenized Mcap: ${fmtUsd(g.totalIssuedMarketCapUsd)}`
     : `Solana DEX 24h Vol: ${fmtUsd(g.totalSolanaVolume24hUsd)} vs Global Tokenized 24h Vol: ${fmtUsd(g.totalGlobalVolume24hUsd)}`;
 
   document.getElementById('kpi-sol-liq').textContent = fmtUsd(g.totalSolanaLiquidityUsd);
@@ -445,7 +480,7 @@ function renderHero(data) {
     ? `Solana Onchain Mcap: ${pct.toFixed(1)}%`
     : `Solana DEXs (24H): ${pct.toFixed(1)}%`;
   document.getElementById('label-other-share').textContent = `Other Chains / CEXs: ${otherPct.toFixed(1)}%`;
-  document.getElementById('global-bar-fill').style.width = `${Math.max(2, Math.min(100, pct))}%`;
+  document.getElementById('global-bar-fill').style.width = `${pct > 0 ? Math.max(1.5, Math.min(100, pct)) : 0}%`;
 
   document.getElementById('editorial-headline').textContent =
     isStock && data.headlineStock ? data.headlineStock : data.headline;
@@ -457,6 +492,7 @@ function renderHero(data) {
     ? 'Solana Share (All-Time Mcap) ↕'
     : 'Solana Absorption (24H Vol) ↕';
 
+  syncSortAria();
   updateCategoryCounts(data);
   renderFunnelChart(data);
   renderVerdictChart(data);
@@ -467,16 +503,19 @@ function renderHero(data) {
 function renderIssuerDrawer(asset) {
   const cards = asset.issuers
     .map((iss) => {
+      const solscanHref = safeUrl(iss.solscanUrl);
+      const poolHref = safeUrl(iss.topPoolUrl);
+      const shortMint = `${iss.mint.slice(0, 4)}…${iss.mint.slice(-4)}`;
       return `
       <div class="issuer-card">
         <div class="issuer-card-top">
-          <span>${iss.issuer} · ${iss.symbol}</span>
+          <span>${escHtml(iss.issuer)} · ${escHtml(iss.symbol)}</span>
           <span class="pos">${fmtUsd(iss.liquidityUsd)} Liq</span>
         </div>
         <div class="muted">24h Vol: ${fmtUsd(iss.volume24hUsd)} · Mcap: ${fmtUsd(iss.marketCapUsd)}</div>
         <div class="issuer-card-links">
-          <a href="${iss.solscanUrl}" target="_blank" rel="noopener">Solscan (${iss.mint.slice(0, 4)}…${iss.mint.slice(-4)}) ↗</a>
-          ${iss.topPoolUrl ? `<a href="${iss.topPoolUrl}" target="_blank" rel="noopener">DEX Pool ↗</a>` : ''}
+          ${solscanHref ? `<a href="${solscanHref}" target="_blank" rel="noopener noreferrer">Solscan (${escHtml(shortMint)}) ↗</a>` : ''}
+          ${poolHref ? `<a href="${poolHref}" target="_blank" rel="noopener noreferrer">DEX Pool ↗</a>` : ''}
         </div>
       </div>`;
     })
@@ -523,16 +562,18 @@ function renderTable() {
 
       const activeIssuers = a.issuers.filter((i) => i.liquidityUsd > 0 || i.volume24hUsd > 0 || i.marketCapUsd > 0);
       const issuerBadges = activeIssuers
-        .map((i) => `<span class="issuer-tag" title="${i.symbol}: Vol ${fmtUsd(i.volume24hUsd)} · Liq ${fmtUsd(i.liquidityUsd)}">${i.issuer}</span>`)
+        .map((i) => `<span class="issuer-tag" title="${escHtml(`${i.symbol}: Vol ${fmtUsd(i.volume24hUsd)} · Liq ${fmtUsd(i.liquidityUsd)}`)}">${escHtml(i.issuer)}</span>`)
         .join('');
 
       const statusBadge = a.untapped
         ? '<span class="untapped-tag">Untapped on Solana</span>'
         : issuerBadges;
 
-      const iconHtml = a.image
-        ? `<img class="asset-icon" src="${a.image}" alt="${a.ticker}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="asset-icon-fallback" style="display:none;">${a.ticker.slice(0, 3)}</span>`
-        : `<span class="asset-icon-fallback">${a.ticker.slice(0, 3)}</span>`;
+      const imgSrc = safeUrl(a.image);
+      const fallbackText = escHtml(a.ticker.slice(0, 3));
+      const iconHtml = imgSrc
+        ? `<img class="asset-icon" src="${imgSrc}" alt="${escHtml(a.ticker)}" loading="lazy" /><span class="asset-icon-fallback" style="display:none;">${fallbackText}</span>`
+        : `<span class="asset-icon-fallback">${fallbackText}</span>`;
 
       const subMetric = isStock
         ? `Sol Mcap: ${fmtUsd(a.solanaMarketCapUsd)} / ${fmtUsd(a.issuedMarketCapUsd)}`
@@ -543,23 +584,26 @@ function renderTable() {
         : `Global RWA: ${fmtUsd(a.issuedMarketCapUsd)} (${a.depthRatioPct.toFixed(2)}% depth)`;
 
       const isExpanded = state.expandedId === a.id;
+      const solscanHref = safeUrl(a.solscanUrl);
+      const poolHref = safeUrl(a.topPoolUrl);
+      const safeId = escHtml(a.id);
 
       return `
-      <tr class="asset-row" data-row-id="${a.id}">
+      <tr class="asset-row" data-row-id="${safeId}">
         <td>
           <div class="asset-cell">
             ${iconHtml}
             <div class="asset-info">
               <div class="asset-top">
-                <span class="ticker">${a.ticker}</span>
-                <span class="muted mono">${a.name}</span>
-                <span class="cat-tag">${a.category}</span>
+                <span class="ticker">${escHtml(a.ticker)}</span>
+                <span class="muted mono">${escHtml(a.name)}</span>
+                <span class="cat-tag">${escHtml(a.category)}</span>
                 ${statusBadge}
               </div>
               <div class="asset-links">
                 <span class="mono">${fmtPrice(a.priceUsd)}</span>
-                ${a.solscanUrl ? `<a href="${a.solscanUrl}" target="_blank" rel="noopener">Solscan ↗</a>` : ''}
-                ${a.topPoolUrl ? `<a href="${a.topPoolUrl}" target="_blank" rel="noopener">Top Pool ↗</a>` : ''}
+                ${solscanHref ? `<a href="${solscanHref}" target="_blank" rel="noopener noreferrer">Solscan ↗</a>` : ''}
+                ${poolHref ? `<a href="${poolHref}" target="_blank" rel="noopener noreferrer">Top Pool ↗</a>` : ''}
                 <span class="mono">${isExpanded ? '▴ Hide mints' : `▾ ${a.issuers.length} mint${a.issuers.length > 1 ? 's' : ''}`}</span>
               </div>
             </div>
@@ -585,9 +629,9 @@ function renderTable() {
         </td>
         <td class="right">
           <div class="row-actions">
-            <button class="btn btn-xs" data-action="x" data-id="${a.id}" type="button" aria-label="Share ${a.ticker} on X"><img src="/xcom.svg" alt="" class="icon-x icon-x-xs" aria-hidden="true" />Share</button>
-            <button class="btn btn-xs" data-action="embed" data-id="${a.id}" type="button">Embed</button>
-            <button class="btn btn-xs" data-action="png" data-id="${a.id}" type="button">PNG</button>
+            <button class="btn btn-xs" data-action="x" data-id="${safeId}" type="button" aria-label="Share ${escHtml(a.ticker)} on X"><img src="/xcom.svg" alt="" class="icon-x icon-x-xs" aria-hidden="true" />Share</button>
+            <button class="btn btn-xs" data-action="embed" data-id="${safeId}" type="button">Embed</button>
+            <button class="btn btn-xs" data-action="png" data-id="${safeId}" type="button">PNG</button>
           </div>
         </td>
       </tr>${isExpanded ? renderIssuerDrawer(a) : ''}`;
@@ -595,10 +639,27 @@ function renderTable() {
     .join('');
 }
 
+// CSP-compliant delegated image fallback listener
+document.getElementById('asset-rows').addEventListener(
+  'error',
+  (e) => {
+    const img = e.target;
+    if (img && img.classList && img.classList.contains('asset-icon')) {
+      img.style.display = 'none';
+      if (img.nextElementSibling) img.nextElementSibling.style.display = 'inline-flex';
+    }
+  },
+  true
+);
+
 document.querySelectorAll('.mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.mode-btn').forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
     state.mode = btn.dataset.mode;
     if (state.data) {
       renderHero(state.data);
@@ -609,8 +670,12 @@ document.querySelectorAll('.mode-btn').forEach((btn) => {
 
 document.querySelectorAll('.filter-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.filter-btn').forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
     state.category = btn.dataset.cat;
     renderAbsorptionChart();
     renderTable();
@@ -625,17 +690,27 @@ document.getElementById('search-input').addEventListener('input', (e) => {
 
 document.getElementById('sort-select').addEventListener('change', (e) => {
   state.sort = e.target.value;
+  syncSortAria();
   renderAbsorptionChart();
   renderTable();
 });
 
+function toggleHeaderSort(th) {
+  const key = th.dataset.sort;
+  state.sort = state.sort === key ? 'vol' : key;
+  document.getElementById('sort-select').value = state.sort;
+  syncSortAria();
+  renderAbsorptionChart();
+  renderTable();
+}
+
 document.querySelectorAll('th.sortable').forEach((th) => {
-  th.addEventListener('click', () => {
-    const key = th.dataset.sort;
-    state.sort = state.sort === key ? 'vol' : key;
-    document.getElementById('sort-select').value = state.sort;
-    renderAbsorptionChart();
-    renderTable();
+  th.addEventListener('click', () => toggleHeaderSort(th));
+  th.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleHeaderSort(th);
+    }
   });
 });
 
@@ -681,7 +756,6 @@ document.getElementById('absorption-chart').addEventListener('click', (e) => {
   if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
-// Media Studio Modal handlers
 document.getElementById('modal-close').addEventListener('click', () => {
   document.getElementById('card-modal').hidden = true;
 });
@@ -694,8 +768,10 @@ document.addEventListener('keydown', (e) => {
 
 document.getElementById('modal-copy-png').addEventListener('click', (e) => {
   const btn = e.currentTarget;
+  const seq = modalSeq;
   copyPngToClipboardSync(state.modalAssetId)
     .then(() => {
+      if (seq !== modalSeq) return;
       btn.textContent = '✓ PNG Copied to Clipboard';
       showToast('PNG copied! Now click "2. Open X Composer" and press Ctrl+V');
     })

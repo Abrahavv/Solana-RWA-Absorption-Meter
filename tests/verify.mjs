@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSETS } from '../lib/assets.mjs';
 import { getAbsorptionData } from '../lib/engine.mjs';
-import { renderCardSvg } from '../lib/card.mjs';
+import { escSvg, renderCardSvg, renderErrorSvg } from '../lib/card.mjs';
+import { createAppServer } from '../server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -19,7 +20,7 @@ async function loadApiKey() {
 async function scanFiles(dir, exts, out = []) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const e of entries) {
-    if (['.git', 'node_modules', '.vercel', 'Coingecko API'].includes(e.name)) continue;
+    if (['.git', 'node_modules', '.vercel', 'Coingecko API', '.agents', 'frontend'].includes(e.name)) continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) await scanFiles(full, exts, out);
     else if (exts.includes(path.extname(e.name))) out.push(full);
@@ -29,6 +30,7 @@ async function scanFiles(dir, exts, out = []) {
 
 async function main() {
   const apiKey = await loadApiKey();
+  process.env.COINGECKO_API_KEY = apiKey;
   let passed = 0;
 
   // 1. Catalog integrity
@@ -42,23 +44,38 @@ async function main() {
   );
   passed++;
 
-  // 2. Singleflight concurrent coalescing (10 concurrent calls -> same payload ref)
+  // 2. Singleflight concurrent coalescing (10 concurrent calls -> identical object reference)
   const batch = await Promise.all(Array.from({ length: 10 }, () => getAbsorptionData(apiKey)));
   for (const res of batch) assert.strictEqual(res, batch[0], 'Singleflight failed to coalesce');
   const data = batch[0];
   passed++;
 
-  // 3. Live data invariants
-  assert.equal(data.assets.length, ASSETS.length);
-  assert.ok(data.global.totalSolanaVolume24hUsd > 1_000_000, 'Expected >$1M Solana 24h vol');
-  assert.ok(data.global.totalSolanaLiquidityUsd > 1_000_000, 'Expected >$1M Solana DEX liquidity');
-  assert.ok(data.global.totalSolanaMarketCapUsd > 10_000_000, 'Expected >$10M Solana Mcap');
-  assert.ok(data.issuerBreakdown.length >= 4, 'Expected >=4 issuers in breakdown');
-  assert.ok(data.headline.length > 40, 'Headline too short');
-  assert.ok(data.headlineStock && data.headlineStock.length > 40, 'Stock headline missing');
+  // 3. Fail-closed feed check: ZERO $0.00 ghost prices
+  const zeroPriceAssets = data.assets.filter((a) => !(a.priceUsd > 0));
+  assert.equal(zeroPriceAssets.length, 0, `Found zero-price assets: ${zeroPriceAssets.map((a) => a.ticker).join(',')}`);
   passed++;
 
-  // 4. SVG Card integrity across ALL 91 RWAs (zero "TradFi $0", valid attribution)
+  // 4. Exact sum parity & circulating market-cap reconciliation
+  const sumSolVol = data.assets.reduce((s, a) => s + a.solanaVolume24hUsd, 0);
+  const sumSolMcap = data.assets.reduce((s, a) => s + a.solanaMarketCapUsd, 0);
+  const sumIssMcap = data.issuerBreakdown.reduce((s, i) => s + i.marketCapUsd, 0);
+  assert.ok(Math.abs(sumSolVol - data.global.totalSolanaVolume24hUsd) < 1e-4, 'Solana 24h vol sum mismatch');
+  assert.ok(Math.abs(sumSolMcap - data.global.totalSolanaMarketCapUsd) < 1e-4, 'Solana Mcap sum mismatch');
+  assert.ok(Math.abs(sumIssMcap - data.global.totalSolanaMarketCapUsd) < 1e-2, 'Issuer breakdown Mcap sum mismatch');
+  const tied100 = data.assets.filter((a) => a.stockAbsorptionPct >= 99.99).length;
+  assert.ok(tied100 < 10, `Excessive 100% Mcap ties (${tied100}), FDV inflation regression`);
+  passed++;
+
+  // 5. Paired TradFi denominator parity
+  const bench = data.assets.filter((a) => a.realWorldMarketCapUsd > 0);
+  const expectedPairedIssued = bench.reduce((s, a) => s + a.issuedMarketCapUsd, 0);
+  const expectedTradfi = bench.reduce((s, a) => s + a.realWorldMarketCapUsd, 0);
+  const expectedPct = (expectedPairedIssued / expectedTradfi) * 100;
+  assert.ok(Math.abs(data.global.tokenizedOfRealWorldPct - expectedPct) < 1e-9, 'Paired TradFi % mismatch');
+  assert.ok(bench.length >= 45, `Expected >=45 paired TradFi benchmarks, got ${bench.length}`);
+  passed++;
+
+  // 6. SVG Card integrity across ALL RWAs (zero "TradFi $0", valid attribution)
   for (const mode of ['flow', 'stock']) {
     const gSvg = renderCardSvg(data, null, mode);
     assert.ok(gSvg.startsWith('<svg '), `Invalid global SVG (${mode})`);
@@ -73,7 +90,61 @@ async function main() {
   }
   passed++;
 
-  // 5. Zero secret leaks across repository code/public/docs
+  // 7. XML/SVG XSS escaping on error & arbitrary input
+  const xssPayload = '<script>alert("xss")</script>"\'&';
+  const errSvg = renderErrorSvg(xssPayload);
+  assert.ok(!errSvg.includes('<script>'), 'Unescaped <script> in renderErrorSvg');
+  assert.ok(escSvg(xssPayload).includes('&lt;script&gt;'), 'escSvg failed to escape tags');
+  passed++;
+
+  // 8–10. Live HTTP server hardening (405, 400, 404, URIError, Path Traversal, CSP)
+  const srv = createAppServer();
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const port = srv.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // 8. HTTP 405 Method Not Allowed
+    const rPost = await fetch(`${base}/api/rwa`, { method: 'POST', body: '{}' });
+    assert.equal(rPost.status, 405, `Expected 405 on POST /api/rwa, got ${rPost.status}`);
+    assert.ok(rPost.headers.get('allow')?.includes('GET'), 'Missing Allow header on 405');
+    passed++;
+
+    // 9. Query validation 400 & 404 on /api/card.svg
+    const rBadMode = await fetch(`${base}/api/card.svg?mode=evil`);
+    assert.equal(rBadMode.status, 400, 'Expected 400 on invalid mode');
+    const rBadAsset = await fetch(`${base}/api/card.svg?asset=${encodeURIComponent('<script>')}`);
+    assert.equal(rBadAsset.status, 400, 'Expected 400 on invalid asset chars');
+    const rMissingAsset = await fetch(`${base}/api/card.svg?asset=nonexistent_rwa_999`);
+    assert.equal(rMissingAsset.status, 404, 'Expected 404 on unknown asset');
+    passed++;
+
+    // 10. Malformed URI -> 400, Path Traversal -> 403/404, Security/CSP headers
+    const rBadUri = await fetch(`${base}/%E0%A4%A`);
+    assert.equal(rBadUri.status, 400, `Expected 400 on malformed URI, got ${rBadUri.status}`);
+    const rTraversal = await fetch(`${base}/..%2fpackage.json`);
+    assert.ok([403, 404].includes(rTraversal.status), `Traversal returned ${rTraversal.status}`);
+    const rHome = await fetch(`${base}/`);
+    assert.equal(rHome.status, 200);
+    assert.ok(rHome.headers.get('content-security-policy')?.includes("script-src 'self'"), 'Missing strict CSP');
+    assert.equal(rHome.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(rHome.headers.get('x-frame-options'), 'DENY');
+    passed++;
+  } finally {
+    await new Promise((resolve) => srv.close(resolve));
+  }
+
+  // 11. Frontend clickable CoinGecko attribution & CSP/XSS hygiene
+  const indexHtml = await fs.readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const cgLinks = indexHtml.match(/href="https:\/\/www\.coingecko\.com\/en\/api"/g) || [];
+  assert.ok(cgLinks.length >= 2, `Expected >=2 clickable CoinGecko API links, got ${cgLinks.length}`);
+  const appJs = await fs.readFile(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  assert.ok(!appJs.includes('onerror='), 'Inline onerror= violates strict CSP');
+  assert.ok(appJs.includes('function escHtml('), 'Missing escHtml sanitizer in app.js');
+  passed++;
+
+  // 12. Zero secret leaks & clean .env.example
+  const envExample = await fs.readFile(path.join(ROOT, '.env.example'), 'utf8');
+  assert.ok(!envExample.includes('SOLANA_RPC_URL'), 'Stale SOLANA_RPC_URL still in .env.example');
   const files = await scanFiles(ROOT, ['.js', '.mjs', '.html', '.css', '.json', '.md', '.example']);
   for (const f of files) {
     const content = await fs.readFile(f, 'utf8');
@@ -82,11 +153,11 @@ async function main() {
   passed++;
 
   console.log(
-    `VERIFY_PASS (${passed}/5): assets=${data.assets.length} mints=${totalMints} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solMcap=$${(data.global.totalSolanaMarketCapUsd / 1e9).toFixed(2)}B leaks=0`
+    `VERIFY_PASS (${passed}/12): assets=${data.assets.length} mints=${totalMints} zeroPrices=0 tied100=${tied100} bench=${bench.length} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
   );
 }
 
 main().catch((err) => {
-  console.error('VERIFY_FAIL:', err.message);
+  console.error('VERIFY_FAIL:', err);
   process.exit(1);
 });

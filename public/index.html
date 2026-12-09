@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=6" />
+  <link rel="stylesheet" href="/style.css?v=7" />
 </head>
 <body>
   <div class="shell">
@@ -41,8 +41,8 @@
 
       <div class="utility-right">
         <div class="mode-toggle" role="tablist" aria-label="Metric Mode">
-          <button class="mode-btn active" data-mode="flow" type="button">24H Flow</button>
-          <button class="mode-btn" data-mode="stock" type="button">All-Time Mcap</button>
+          <button class="mode-btn active" role="tab" aria-selected="true" data-mode="flow" type="button">24H Flow</button>
+          <button class="mode-btn" role="tab" aria-selected="false" data-mode="stock" type="button">All-Time Mcap</button>
         </div>
         <div class="social-links">
           <a href="https://github.com/Abrahavv/Solana-RWA-Absorption-Meter" target="_blank" rel="noopener" class="icon-btn" aria-label="GitHub Repository" title="GitHub Repository">
@@ -68,11 +68,13 @@
           Measuring real-time capital migration from traditional markets to Solana SPL pools across xStocks, Backpack Securities, Ondo, Securitize &amp; tokenized commodities.
         </p>
         <div class="partner-strip">
-          <span class="partner-caption">POWERED BY</span>
+          <span class="partner-caption">DATA POWERED BY</span>
           <div class="partner-logos">
             <img src="/Solana.svg" alt="Solana" class="logo-solana" />
             <span class="brand-sep" aria-hidden="true">×</span>
-            <img src="/coingeko.svg" alt="CoinGecko" class="logo-cg" />
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" class="partner-cg-link" title="Data powered by CoinGecko API">
+              <img src="/coingeko.svg" alt="Data powered by CoinGecko API" class="logo-cg" />
+            </a>
           </div>
         </div>
       </div>
@@ -181,10 +183,10 @@
               <option value="mcap">Sort: Solana Mcap</option>
             </select>
             <div class="filters" role="tablist" aria-label="Asset category filter">
-              <button class="filter-btn active" data-cat="all" type="button" id="filter-all-btn">All</button>
-              <button class="filter-btn" data-cat="stock" type="button" id="filter-stock-btn">Stocks</button>
-              <button class="filter-btn" data-cat="etf" type="button" id="filter-etf-btn">ETFs</button>
-              <button class="filter-btn" data-cat="commodity" type="button" id="filter-commodity-btn">Commodities</button>
+              <button class="filter-btn active" role="tab" aria-selected="true" data-cat="all" type="button" id="filter-all-btn">All</button>
+              <button class="filter-btn" role="tab" aria-selected="false" data-cat="stock" type="button" id="filter-stock-btn">Stocks</button>
+              <button class="filter-btn" role="tab" aria-selected="false" data-cat="etf" type="button" id="filter-etf-btn">ETFs</button>
+              <button class="filter-btn" role="tab" aria-selected="false" data-cat="commodity" type="button" id="filter-commodity-btn">Commodities</button>
             </div>
           </div>
         </div>
@@ -194,9 +196,9 @@
             <thead>
               <tr>
                 <th>Asset / Solana Issuers <span class="th-hint">(click row to expand)</span></th>
-                <th id="th-absorption" class="sortable" data-sort="absorption">Solana Absorption (24H) ↕</th>
+                <th id="th-absorption" class="sortable" data-sort="absorption" tabindex="0" aria-sort="none">Solana Absorption (24H) ↕</th>
                 <th>7D / 24H Trend</th>
-                <th class="sortable" data-sort="liq">Real Liquidity / TradFi TAM ↕</th>
+                <th id="th-liq" class="sortable" data-sort="liq" tabindex="0" aria-sort="none">Real Liquidity / TradFi TAM ↕</th>
                 <th class="right">Media Card</th>
               </tr>
             </thead>
@@ -271,10 +273,10 @@
     </main>
 
     <footer class="footer">
-      <span class="footer-brand">
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" class="footer-brand cg-attr-link">
         <img src="/coingeko.svg" alt="CoinGecko" class="logo-cg-sm" />
-        <span>Data powered by CoinGecko API</span>
-      </span>
+        <span>Data powered by CoinGecko API ↗</span>
+      </a>
       <span class="mono muted">TargetsFi × Solana Mainnet Multi-Issuer Index</span>
     </footer>
   </div>
@@ -302,6 +304,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=6"></script>
+  <script type="module" src="/app.js?v=7"></script>
 </body>
 </html>

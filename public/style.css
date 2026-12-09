@@ -967,6 +967,28 @@ tbody tr:hover { background: var(--bg-hover); }
   color: var(--text-secondary);
 }
 
+.partner-cg-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  opacity: 0.95;
+}
+
+.partner-cg-link:hover {
+  opacity: 1;
+}
+
+.cg-attr-link,
+.cg-attr-link:visited {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.cg-attr-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
 .footer-brand {
   display: inline-flex;
   align-items: center;
