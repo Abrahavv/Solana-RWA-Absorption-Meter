@@ -44,15 +44,17 @@ node server.mjs
 # Open http://localhost:3000
 ```
 
-### Before vs. After (Generic RWA Dashboards vs. Solana RWA Absorption Meter)
+### Before vs. After (Builder Kit Recipe vs. Solana RWA Absorption Meter)
 
-| Dimension | Generic RWA Dashboards | Solana RWA Absorption Meter |
+Built from scratch during **Long Tail Hackathon (Dec 1–9, 2026)** — not a reskinned `rwa-analytics` recipe:
+
+| Dimension | Generic RWA Dashboards / Starter Recipes | Solana RWA Absorption Meter |
 | :--- | :--- | :--- |
 | **Issuer Coverage** | Single issuer or fragmented ticker pages | **Multi-issuer aggregation** (`100%` Backpack Securities `78/78` + `xStocks` + `Ondo` + `PreStocks` + `Securitize` + `Remora` + `Tether/Paxos`) across **270 RWAs / 501 SPL mints** |
-| **Circulating vs. Pre-Minted FDV** | Confuses pre-minted vault FDV with circulating supply | Reconciles **`min(SPL Supply × Onchain Price, Circulating Mcap)`** + **Real DEX Pool Reserves** |
-| **Media Distribution** | Broken `<iframe>` or manual screenshots | Live **`/api/card.svg`** (`<img>` for Substack/Newsletters) + **Live Media Studio PNG copy for X (`Ctrl+V`)** |
-| **Macro Context** | Unsourced guesses or 15-column tables | **3-Stage Capital Cascade** (`~$900T World Assets Est. → 1,095 Global RWAs → 270 Solana RWAs`) + **Editorial Verdict** + **Volume Thermometer** |
-| **Performance & Security** | Heavy JS bundles + client-exposed keys | **0 KB chart libs**, strict `Content-Security-Policy`, `405/400/404` HTTP hardening, server-only `COINGECKO_API_KEY` |
+| **Circulating vs. Pre-Minted FDV** | Confuses pre-minted vault FDV with circulating supply | Reconciles **`min(SPL Supply × Onchain Price, Circulating Mcap)`** + **Real DEX Pool Reserves (`>=$1,000` gate)** |
+| **Media Distribution** | Static screenshots or blocked `<iframe>` | Live **`/api/card.svg`** (`<img>` for Substack/Newsletters) + **Live Media Studio PNG copy for X (`Ctrl+V`)** |
+| **Macro Context** | Unsourced guesses or 15-column tables | **3-Stage Capital Cascade** (`~$900T World Assets Est. → 1,095+ Global RWAs → 270 Solana RWAs`) + **Editorial Verdict** + **Volume Thermometer** |
+| **Performance & Security** | Client-side API proxies or heavy JS bundles | **0 npm dependencies**, **0 KB chart libs**, strict CSP, `405/400/404` HTTP hardening, `12/12` automated tests |
 
 ---
 

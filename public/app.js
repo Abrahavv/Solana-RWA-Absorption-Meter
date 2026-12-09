@@ -11,6 +11,7 @@ const state = {
 
 let toastTimer = null;
 let modalSeq = 0;
+let cardFetchCtrl = null;
 
 function escHtml(str) {
   return String(str ?? '')
@@ -76,11 +77,19 @@ function sparklineSvg(series, trendPct) {
 }
 
 function renderPngBlob(assetId = null) {
+  if (cardFetchCtrl) cardFetchCtrl.abort();
+  cardFetchCtrl = new AbortController();
+  const timeoutId = setTimeout(() => cardFetchCtrl?.abort(), 15_000);
   const svgUrl = buildCardUrl(assetId);
-  return fetch(svgUrl)
+  return fetch(svgUrl, { signal: cardFetchCtrl.signal })
     .then((res) => {
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`Card HTTP ${res.status}`);
       return res.text();
+    })
+    .catch((err) => {
+      clearTimeout(timeoutId);
+      throw err;
     })
     .then(
       (svgText) =>
@@ -137,13 +146,17 @@ async function downloadPng(assetId = null) {
 }
 
 async function copyEmbed(assetId = null) {
-  const origin = window.location.origin;
-  const asset = assetId && state.data ? state.data.assets.find((a) => a.id === assetId) : null;
-  const cardPath = buildCardUrl(assetId);
-  const alt = asset ? `${asset.ticker} Solana RWA Absorption` : 'Solana RWA Absorption Meter';
-  const snippet = `<img src="${origin}${cardPath}" alt="${alt.replace(/"/g, '')}" width="1200" height="630" />`;
-  await navigator.clipboard.writeText(snippet);
-  showToast('Copied live <img> embed for Substack / newsletter');
+  try {
+    const origin = window.location.origin;
+    const asset = assetId && state.data ? state.data.assets.find((a) => a.id === assetId) : null;
+    const cardPath = buildCardUrl(assetId);
+    const alt = asset ? `${asset.ticker} Solana RWA Absorption` : 'Solana RWA Absorption Meter';
+    const snippet = `<img src="${origin}${cardPath}" alt="${alt.replace(/"/g, '')}" width="1200" height="630" />`;
+    await navigator.clipboard.writeText(snippet);
+    showToast('Copied live <img> embed for Substack / newsletter');
+  } catch {
+    showToast('Clipboard blocked — open Live SVG ↗ to copy URL');
+  }
 }
 
 function buildTweetText(assetId = null) {
@@ -632,8 +645,8 @@ function renderHero(data) {
     : 'SOLANA RWA ABSORPTION INDEX (24H FLOW)';
   document.getElementById('global-pct').textContent = `${pct.toFixed(1)}%`;
   document.getElementById('global-vol-caption').textContent = isStock
-    ? `Solana Circulating Mcap: ${fmtUsd(g.totalSolanaMarketCapUsd)} vs Global Tokenized Mcap: ${fmtUsd(g.totalIssuedMarketCapUsd)}`
-    : `Solana DEX 24h Vol: ${fmtUsd(g.totalSolanaVolume24hUsd)} vs Global Tokenized 24h Vol: ${fmtUsd(g.totalGlobalVolume24hUsd)}`;
+    ? `Solana Circulating Mcap: ${fmtUsd(g.totalSolanaMarketCapUsd)} vs Tracked ${g.trackedCount}-RWA Cohort: ${fmtUsd(g.totalIssuedMarketCapUsd)} (${g.universeStockAbsorptionPct.toFixed(2)}% of ${g.universeAssetCount} CoinGecko RWAs)`
+    : `Solana DEX 24h Vol: ${fmtUsd(g.totalSolanaVolume24hUsd)} vs Tracked ${g.trackedCount}-RWA Cohort: ${fmtUsd(g.totalGlobalVolume24hUsd)} (${g.universeAbsorptionPct.toFixed(2)}% of ${g.universeAssetCount} CoinGecko RWAs)`;
 
   document.getElementById('kpi-sol-liq').textContent = fmtUsd(g.totalSolanaLiquidityUsd);
   document.getElementById('kpi-sol-mcap').textContent = fmtUsd(g.totalSolanaMarketCapUsd);
@@ -977,8 +990,10 @@ document.getElementById('modal-copy-embed').addEventListener('click', () => {
 });
 
 async function init() {
+  const ctrl = new AbortController();
+  const timeoutId = setTimeout(() => ctrl.abort(), 25_000);
   try {
-    const res = await fetch('/api/rwa');
+    const res = await fetch('/api/rwa', { signal: ctrl.signal });
     if (!res.ok) throw new Error(`API ${res.status}`);
     state.data = await res.json();
     document.getElementById('app-main')?.classList.remove('is-loading');
@@ -987,6 +1002,8 @@ async function init() {
   } catch (err) {
     document.getElementById('app-main')?.classList.remove('is-loading');
     document.getElementById('editorial-headline').textContent = `Failed to load live data: ${err.message}`;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
