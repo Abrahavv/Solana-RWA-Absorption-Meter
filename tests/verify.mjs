@@ -55,13 +55,14 @@ async function main() {
   assert.equal(zeroPriceAssets.length, 0, `Found zero-price assets: ${zeroPriceAssets.map((a) => a.ticker).join(',')}`);
   passed++;
 
-  // 4. Exact sum parity & circulating market-cap reconciliation
+  // 4. Exact cent-level sum parity & circulating market-cap reconciliation
+  const toCents = (v) => Math.round(v * 100);
   const sumSolVol = data.assets.reduce((s, a) => s + a.solanaVolume24hUsd, 0);
   const sumSolMcap = data.assets.reduce((s, a) => s + a.solanaMarketCapUsd, 0);
   const sumIssMcap = data.issuerBreakdown.reduce((s, i) => s + i.marketCapUsd, 0);
-  assert.ok(Math.abs(sumSolVol - data.global.totalSolanaVolume24hUsd) < 1e-4, 'Solana 24h vol sum mismatch');
-  assert.ok(Math.abs(sumSolMcap - data.global.totalSolanaMarketCapUsd) < 1e-4, 'Solana Mcap sum mismatch');
-  assert.ok(Math.abs(sumIssMcap - data.global.totalSolanaMarketCapUsd) < 1e-2, 'Issuer breakdown Mcap sum mismatch');
+  assert.strictEqual(toCents(sumSolVol), toCents(data.global.totalSolanaVolume24hUsd), 'Solana 24h vol cent parity mismatch');
+  assert.strictEqual(toCents(sumSolMcap), toCents(data.global.totalSolanaMarketCapUsd), 'Solana Mcap cent parity mismatch');
+  assert.strictEqual(toCents(sumIssMcap), toCents(data.global.totalSolanaMarketCapUsd), 'Issuer breakdown Mcap cent parity mismatch');
   const tied100 = data.assets.filter((a) => a.stockAbsorptionPct >= 99.99).length;
   assert.ok(tied100 < data.assets.length * 0.1, `Excessive 100% Mcap ties (${tied100}/${data.assets.length}), FDV inflation regression`);
   passed++;
@@ -160,8 +161,22 @@ async function main() {
   }
   passed++;
 
+  // 13. Fail-closed price liquidity gate & prose methodology
+  const deadPoolPriced = data.assets.filter(
+    (a) => a.issuedMarketCapUsd === 0 && a.solanaLiquidityUsd < 1_000 && a.priceUsd > 0
+  );
+  assert.equal(deadPoolPriced.length, 0, `Found dead-pool priced assets: ${deadPoolPriced.map((a) => a.ticker).join(',')}`);
+  assert.ok(!data.methodology.includes('volume24hUsd >'), 'Methodology must be editorial prose, not raw code');
+  passed++;
+
+  // 14. Solana-Native flag consistency with 100% stock absorption
+  for (const a of data.assets) {
+    assert.strictEqual(a.solanaNative, a.stockAbsorptionPct >= 99.99, `solanaNative mismatch for ${a.ticker}`);
+  }
+  passed++;
+
   console.log(
-    `VERIFY_PASS (${passed}/12): assets=${data.assets.length} mints=${totalMints} universe=${data.global.universeAssetCount} zeroPrices=0 tied100=${tied100} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
+    `VERIFY_PASS (${passed}/14): assets=${data.assets.length} mints=${totalMints} universe=${data.global.universeAssetCount} zeroPrices=0 tied100=${tied100} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
   );
 }
 

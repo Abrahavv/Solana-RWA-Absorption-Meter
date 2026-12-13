@@ -896,6 +896,15 @@ tbody tr:hover { background: var(--bg-hover); }
   color: var(--warn);
 }
 
+.native-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 1px solid rgba(20, 241, 149, 0.45);
+  border-radius: 4px;
+  color: #14F195;
+}
+
 .asset-links {
   display: flex;
   gap: 8px;

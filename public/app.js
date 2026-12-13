@@ -349,7 +349,7 @@ function renderPulseStrip(data) {
   actHost.innerHTML = renderRows(actList);
 }
 
-const WORLD_ASSETS_TAM_USD = 900e12; // Macro context benchmark (~$900T-$1,000T global real & financial assets)
+const WORLD_ASSETS_TAM_USD = 900e12; // Macro context benchmark (~$900T investable real & financial assets; Savills & McKinsey Global Institute)
 
 function renderFunnelChart(data) {
   const host = document.getElementById('funnel-chart');
@@ -371,7 +371,7 @@ function renderFunnelChart(data) {
   const solOfGlobalPct = univMetric > 0 ? (solMetric / univMetric) * 100 : 0;
 
   const stage1Cells = Array.from({ length: 100 }, (_, i) =>
-    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Global Tokenized RWAs (CoinGecko): ${fmtUsd(tokenizedMcap)} (${tokenizedOfWorldPct.toFixed(4)}% of ~$900T)` : 'Untokenized World Real & Financial Assets (~$900T-$1,000T Est.)'}"></span>`
+    `<span class="w-cell ${i === 99 ? 'rwa-dot' : 'tradfi'}" title="${i === 99 ? `Global Tokenized RWAs (CoinGecko): ${fmtUsd(tokenizedMcap)} (${tokenizedOfWorldPct.toFixed(4)}% of ~$900T)` : 'Untokenized World Real & Financial Assets (~$900T est.; Savills real estate ~$390T + global bonds ~$300T + equities ~$115T + gold/alternatives, McKinsey Global Institute)'}"></span>`
   ).join('');
 
   const stage2Cells = Array.from({ length: 100 }, (_, i) =>
@@ -433,7 +433,7 @@ function renderVerdictChart(data) {
     : 'SOLANA ISSUER SHARE (24H VOLUME)';
 
   const rawIssuers = (data.issuerBreakdown || []).filter(
-    (x) => (isStock ? x.marketCapUsd > 0 : x.volume24hUsd > 0 || x.liquidityUsd > 0)
+    (x) => (isStock ? x.marketCapUsd > 0 : x.volume24hUsd > 0)
   );
   const issuers = [...rawIssuers]
     .sort((a, b) => (isStock ? b.marketCapUsd - a.marketCapUsd : b.volume24hUsd - a.volume24hUsd))
@@ -744,9 +744,12 @@ function renderTable() {
         .map((i) => `<span class="issuer-tag" title="${escHtml(`${i.symbol}: Vol ${fmtUsd(i.volume24hUsd)} · Liq ${fmtUsd(i.liquidityUsd)}`)}">${escHtml(i.issuer)}</span>`)
         .join('');
 
+      const nativeBadge = !a.untapped && a.solanaNative
+        ? '<span class="native-tag" title="100% of tracked tokenized supply is issued natively on Solana">Solana-Native</span>'
+        : '';
       const statusBadge = a.untapped
         ? `<span class="untapped-tag">Untapped on Solana</span>${issuerBadges}`
-        : issuerBadges;
+        : `${nativeBadge}${issuerBadges}`;
 
       const imgSrc = safeUrl(a.image);
       const fallbackText = escHtml(a.ticker.slice(0, 3));

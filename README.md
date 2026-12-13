@@ -7,12 +7,12 @@
 | **Live App** | https://srwaabs.vercel.app |
 | **Track** | Long Tail: Analytics, Data & Media with CoinGecko Data |
 | **Built by** | **TargetsFi** ([`@targetsfi`](https://x.com/targetsfi)) |
-| **Coverage** | **270 RWAs** · **501 Verified Solana SPL Mints** (`~238` live active mints where `volume24hUsd > 0 \|\| liquidityUsd > 0 \|\| marketCapUsd > 0`) vs. **~1,095 Global CoinGecko RWAs** (`100%` of **Backpack Securities (78/78)** + `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether Gold`, `PAX Gold`) |
+| **Coverage** | **269+ RWAs** · **501 Verified Solana SPL Mints** (`~238` live active mints with volume, liquidity, or market cap `> $0`) vs. **~1,100 Global CoinGecko RWAs** (`100%` of **Backpack Securities (78/78)** + `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether Gold`, `PAX Gold`) |
 | **Architecture** | **Zero-Dependency Runtime** (`0` npm packages, pure Node 18+ ESM + Vanilla HTML/CSS/SVG + Vercel Functions) |
 | **Data Attribution** | [**Data powered by CoinGecko API**](https://www.coingecko.com/en/api) (Analyst / Pro v3 + Onchain Solana) |
 | **License** | [Apache-2.0](LICENSE) |
 
-> ### `0 Dependencies · 270 RWAs / 501 SPL Mints vs ~1,095 Global CoinGecko RWAs · 100% Live CoinGecko API · 12/12 Verification Tests Passing`
+> ### `0 Dependencies · 269+ RWAs / 501 SPL Mints vs ~1,100 Global CoinGecko RWAs · 100% Live CoinGecko API · 14/14 Verification Tests Passing`
 >
 > **Solana RWA Absorption Meter** answers the most important institutional question in tokenized real-world assets in 3 seconds: *how much of the world's real-world asset liquidity is actually migrating to Solana DEX pools vs. sitting as illiquid paper across other chains?*
 >
@@ -36,7 +36,7 @@
 # 1. Configure your CoinGecko Analyst/Pro API key (never exposed to browser)
 cp .env.example .env
 
-# 2. Run the 12-check automated verification suite (math parity, singleflight, HTTP 405/400/404/CSP, XSS, anti-leak)
+# 2. Run the 14-check automated verification suite (cent-exact math parity, singleflight, HTTP 405/400/404/CSP, XSS, anti-leak, Solana-Native)
 node tests/verify.mjs
 
 # 3. Launch the zero-dependency local server (no npm install needed)
@@ -53,8 +53,8 @@ Built from scratch during **Long Tail Hackathon (Dec 1–9, 2026)** — not a re
 | **Issuer Coverage** | Single issuer or fragmented ticker pages | **Multi-issuer aggregation** (`100%` Backpack Securities `78/78` + `xStocks` + `Ondo` + `PreStocks` + `Securitize` + `Remora` + `Tether/Paxos`) across **270 RWAs / 501 SPL mints** |
 | **Circulating vs. Pre-Minted FDV** | Confuses pre-minted vault FDV with circulating supply | Reconciles **`min(SPL Supply × Onchain Price, Circulating Mcap)`** + **Real DEX Pool Reserves (`>=$1,000` gate)** |
 | **Media Distribution** | Static screenshots or blocked `<iframe>` | Live **`/api/card.svg`** (`<img>` for Substack/Newsletters) + **Live Media Studio PNG copy for X (`Ctrl+V`)** |
-| **Macro Context** | Unsourced guesses or 15-column tables | **3-Stage Capital Cascade** (`~$900T World Assets Est. → 1,095+ Global RWAs → 270 Solana RWAs`) + **Editorial Verdict** + **Volume Thermometer** |
-| **Performance & Security** | Client-side API proxies or heavy JS bundles | **0 npm dependencies**, **0 KB chart libs**, strict CSP, `405/400/404` HTTP hardening, `12/12` automated tests |
+| **Macro Context** | Unsourced guesses or 15-column tables | **3-Stage Capital Cascade** (`~$900T` World Assets Est. via [Savills](https://www.savills.com/impacts/market-trends/the-total-value-of-global-real-estate.html) & [McKinsey Global Institute](https://www.mckinsey.com/mgi/our-research/the-rise-and-rise-of-the-global-balance-sheet) → `~1,100` Global RWAs → `269+` Solana RWAs) + **Editorial Verdict** + **Volume Thermometer** |
+| **Performance & Security** | Client-side API proxies or heavy JS bundles | **0 npm dependencies**, **0 KB chart libs**, strict CSP, `405/400/404` HTTP hardening, `14/14` automated tests |
 
 ---
 
@@ -66,7 +66,7 @@ Built from scratch during **Long Tail Hackathon (Dec 1–9, 2026)** — not a re
 
 1. **3-Card Live Solana RWA Pulse Strip:** Adapts automatically to the active mode — **`24H Flow`** shows **24h DEX Volume + 7D Basket Trajectory**, **Top Momentum (24h)**, and **Most Active on Solana**; **`All-Time Mcap`** shows **Circulating Mcap by Issuer**, **Highest Solana Share (All-Time)**, and **Largest Solana RWA Mcap**. Click any ticker to jump directly to its multi-issuer breakdown.
 2. **Dual-Mode Absorption Index (`24H Flow` vs. `All-Time Mcap`):** Switch seamlessly between 24-hour Solana DEX volume capture and cumulative Solana circulating onchain market-cap share.
-3. **3-Stage Capital Migration Microscope:** Compares **`01 · World Real & Financial Assets (~$900T Est. TAM)`** (`#F5E727`) → **`02 · Global Tokenized RWAs`** (`1,095` RWAs live from CoinGecko across all chains, highlighting `#14F195` `270` on Solana vs `#38bdf8` other chains) → **`03 · RWA in Solana`** (`270` RWAs · active SPL mints / `501` cataloged in full `#14F195` green with live Solana share). Zero hardcoded CoinGecko scores.
+3. **3-Stage Capital Migration Microscope:** Compares **`01 · World Real & Financial Assets (~$900T Est. TAM — Savills & McKinsey Global Institute)`** (`#F5E727`) → **`02 · Global Tokenized RWAs`** (`~1,100` RWAs live from CoinGecko across all chains, highlighting `#14F195` Solana RWAs vs `#38bdf8` other chains) → **`03 · RWA in Solana`** (`269+` RWAs · active SPL mints / `501` cataloged in full `#14F195` green with live Solana share). Zero hardcoded CoinGecko scores.
 4. **Editorial Verdict + Multi-Issuer Breakdown & Expandable Rows:** Deterministic daily headline (adapting to `24H Flow` and `All-Time Mcap`), live Solana issuer share chart (`xStocks`, `Backpack Securities`, `Ondo`, `Securitize`, `Tether`, `Paxos`), and clickable table rows to inspect every individual SPL mint and DEX pool.
 5. **Interactive Absorption Chart & Daily Volume Thermometer:** Top-15 absorption/market-cap bar chart (click any bar to jump to and expand that asset) + logarithmic `$0–$100M/day` Solana RWA DEX volume thermometer (`COLD` / `WARMING` / `HEATING UP` / `BREAKOUT`).
 6. **Live Media Studio (`/api/card.svg` + 1-Click PNG):** Global and per-asset (`?asset=nvidia&mode=stock`) server-rendered `1200×630` SVG cards with official CoinGecko attribution, plus an interactive preview modal with synchronous `ClipboardItem` PNG copy for X (`Ctrl+V`).
@@ -101,7 +101,7 @@ All CoinGecko requests execute **strictly server-side** in [`lib/engine.mjs`](li
 
 | Endpoint | Purpose |
 | :--- | :--- |
-| `GET /rwas/markets?per_page=250&page=1..6&sparkline=true` | Queries **100% of CoinGecko's Global RWA Universe** (~1,095 RWAs across all chains) for global tokenized prices, 24h deltas, market caps, 24h volumes, icons, and 7-day sparklines — zero static TradFi benchmarks. |
+| `GET /rwas/markets?per_page=250&page=1..6&sparkline=true` | Queries **100% of CoinGecko's Global RWA Universe** (~1,100 RWAs across all chains) for global tokenized prices, 24h deltas, market caps, 24h volumes, icons, and 7-day sparklines — zero static TradFi benchmarks. |
 | `GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Pulls real Solana DEX pool reserves (`total_reserve_in_usd`), 24h onchain DEX volume (`volume_usd.h24`), circulating `market_cap_usd`, normalized SPL supply, and top pool addresses in 30-mint batches across **501 verified SPL mints**. |
 | `GET /rwas/list` + `GET /coins/list?include_platform=true` *(catalog sync)* | Used by [`scripts/sync-catalog.mjs`](scripts/sync-catalog.mjs) to sync all Solana SPL RWAs (`Backpack 78/78`, `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether`, `Paxos`) directly from CoinGecko into [`lib/assets.mjs`](lib/assets.mjs). |
 
@@ -127,10 +127,10 @@ All UI views link directly to [**Data powered by CoinGecko API**](https://www.co
 | :--- | :---: | :---: | :--- |
 | **270 RWAs / 501 Multi-Issuer Solana SPL Aggregation** | ● | — | ✅ Live (`100%` Backpack Securities `78/78`, `xStocks`, `Ondo`, `PreStocks`, `Securitize`, `Remora`, `Tether`, `Paxos`) |
 | **3-Card Live Pulse Strip (24h Vol, Top Momentum, Most Active)** | ● | — | ✅ Clickable tickers synced to both `24H Flow` and `All-Time Mcap` modes |
-| **Dual Mode (`24H Flow` & `All-Time Mcap`) + 3-Stage RWA Microscope** | ● | — | ✅ `~$900T` Macro TAM Context → live CoinGecko `1,095` Global RWAs → `270` Solana RWAs |
+| **Dual Mode (`24H Flow` & `All-Time Mcap`) + 3-Stage RWA Microscope** | ● | — | ✅ `~$900T` Macro TAM (Savills & McKinsey) → live CoinGecko `~1,100` Global RWAs → `269+` Solana RWAs (`Solana-Native` tagged) |
 | **Editorial Verdict + Issuer Share Chart + Volume Thermometer** | ● | — | ✅ Pure SVG (`0 KB` chart libraries, zero viewBox clipping) |
 | **Live Media Studio (`/api/card.svg` + 1-Click PNG Share to X)** | ● | — | ✅ Global & `?asset=<id>&mode=flow|stock` with `400/404` validation |
-| **Singleflight, 429 Backoff, Strict CSP & 12-Test `tests/verify.mjs`** | ● | — | ✅ Verified `12/12` checks (`405/400/404`, XSS, path traversal, `leaks=0`) |
+| **Singleflight, 429 Backoff, Strict CSP & 14-Test `tests/verify.mjs`** | ● | — | ✅ Verified `14/14` checks (cent-exact parity, `405/400/404`, XSS, path traversal, `leaks=0`) |
 | **Historical 30d/90d Absorption Time-Series** | — | ● | Planned post-hackathon via scheduled snapshot store |
 
 ---
@@ -154,7 +154,7 @@ Solana RWA Absorption Meter/
 ├── scripts/
 │   └── sync-catalog.mjs     # Refresh multi-issuer Solana SPL catalog from CoinGecko
 ├── tests/
-│   └── verify.mjs           # 12-check automated suite (math, HTTP hardening, XSS, anti-leak)
+│   └── verify.mjs           # 14-check automated suite (cent parity, HTTP hardening, XSS, anti-leak)
 └── public/
     ├── index.html           # Editorial terminal, ARIA tabs, clickable CoinGecko attribution
     ├── style.css            # Aevo obsidian dark tokens (#07080a) + responsive breakpoints
@@ -179,7 +179,7 @@ cp .env.example .env
 # 2. (Optional) Refresh the 270-RWA / 501-mint Solana catalog directly from CoinGecko API
 node scripts/sync-catalog.mjs
 
-# 3. Run the 12-check automated verification suite
+# 3. Run the 14-check automated verification suite
 node tests/verify.mjs
 
 # 4. Start local server (http://localhost:3000)

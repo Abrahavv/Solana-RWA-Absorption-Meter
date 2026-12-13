@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=12" />
+  <link rel="stylesheet" href="/style.css?v=13" />
 </head>
 <body>
   <div class="shell">
@@ -300,6 +300,14 @@
             <p class="faq-a">The engine queries all <strong>501 verified Solana SPL mints</strong> across 270 RWAs via CoinGecko, while the live <strong>Active SPL Mints</strong> counter only counts mints with current onchain activity (<code>volume24hUsd &gt; 0 || liquidityUsd &gt; 0 || marketCapUsd &gt; 0</code>), filtering out dormant or zero-activity wrappers.</p>
           </details>
           <details class="faq-item">
+            <summary class="faq-q">Why do some RWAs show 100% Solana share (Solana-Native)?</summary>
+            <p class="faq-a">Certain tokenized assets (such as PreStocks pre-IPO equities) are issued exclusively on Solana rather than bridged from Ethereum. They are tagged <strong>Solana-Native</strong> so readers can distinguish Solana-only issuance from multi-chain RWA migration.</p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-q">Where does the ~$900T World Real &amp; Financial Assets benchmark come from?</summary>
+            <p class="faq-a">The ~$900T macro TAM context aggregates global investable real estate (~$393T, <a href="https://www.savills.com/impacts/market-trends/the-total-value-of-global-real-estate.html" target="_blank" rel="noopener noreferrer">Savills World Research ↗</a>), global bond markets (~$300T), equities (~$115T), and gold/alternatives tracked in the <a href="https://www.mckinsey.com/mgi/our-research/the-rise-and-rise-of-the-global-balance-sheet" target="_blank" rel="noopener noreferrer">McKinsey Global Institute Balance Sheet ↗</a>. All tokenized RWA counts, volumes, and market caps in Stages 02 and 03 are 100% live from CoinGecko API.</p>
+          </details>
+          <details class="faq-item">
             <summary class="faq-q">How do I embed live cards in Substack, Beehiiv, or share on X?</summary>
             <p class="faq-a">Newsletters block <code>&lt;iframe&gt;</code>, so click <strong>Copy &lt;img&gt; Embed</strong> on the hero or any row to paste a live self-updating <code>&lt;img src="https://srwaabs.vercel.app/api/card.svg?asset=nvda" /&gt;</code> tag. For X, click <strong>Share</strong> to open the Live Media Studio, copy the 1200×630 PNG, and press <code>Ctrl+V</code> in X.</p>
           </details>
@@ -339,6 +347,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js?v=20"></script>
+  <script type="module" src="/app.js?v=21"></script>
 </body>
 </html>
