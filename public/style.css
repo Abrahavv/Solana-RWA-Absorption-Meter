@@ -1510,20 +1510,81 @@ tr.issuer-drawer-row td {
   }
   .filters {
     width: 100%;
-    overflow-x: auto;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
   }
   .filter-btn {
     white-space: nowrap;
+    flex: 1 1 auto;
+    text-align: center;
+  }
+  .table-wrap {
+    overflow-x: visible;
+  }
+  table {
+    min-width: 0;
+  }
+  table thead {
+    display: none;
+  }
+  table tbody,
+  table tr.asset-row,
+  table tr.asset-row > td {
+    display: block;
+    width: 100%;
+  }
+  table tr.asset-row {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  table tr.asset-row > td {
+    padding: 4px 0;
+    border: none;
+  }
+  table tr.asset-row > td.right {
+    text-align: left;
+    padding-top: 8px;
+  }
+  .share-cell {
+    min-width: 0;
+  }
+  .mini-track {
+    width: 100%;
+  }
+  .row-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .row-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .asset-name {
+    max-width: 140px;
+  }
+  tr.issuer-drawer-row,
+  tr.issuer-drawer-row > td {
+    display: block;
+    width: 100%;
   }
   tr.issuer-drawer-row td {
-    padding: 12px 14px;
+    padding: 10px 14px;
+  }
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
   .modal-box {
     padding: 16px;
   }
-  .table-wrap {
-    -webkit-overflow-scrolling: touch;
+  .modal-actions {
+    flex-direction: column;
+  }
+  .modal-actions .btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 
