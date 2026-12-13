@@ -198,7 +198,8 @@ html, body {
 .masthead-kicker {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin-bottom: 10px;
 }
 
@@ -217,6 +218,7 @@ html, body {
   border-radius: 4px;
   color: var(--text-primary);
   background: var(--bg-surface);
+  white-space: nowrap;
 }
 
 .masthead-title {
@@ -238,6 +240,7 @@ html, body {
 .partner-strip {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 14px;
   margin-top: 18px;
   padding: 8px 14px;
@@ -254,6 +257,7 @@ html, body {
   color: #c9d1d9;
   padding-right: 12px;
   border-right: 1px solid var(--border-strong);
+  white-space: nowrap;
 }
 
 .partner-logos {
@@ -1466,6 +1470,26 @@ tr.issuer-drawer-row td {
   .shell {
     padding: 0 14px 40px;
   }
+  .utility-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .nav-link {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .partner-strip {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .partner-caption {
+    font-size: 10px;
+    padding-right: 10px;
+  }
+  .logo-solana { height: 14px; }
+  .logo-cg { height: 17px; }
   .hero, .chart-panel {
     padding: 16px;
   }
