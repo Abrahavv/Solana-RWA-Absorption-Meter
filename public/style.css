@@ -33,10 +33,35 @@ html {
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.pulse-card,
+.hero,
+.hero-metric,
+.hero-kpis,
+.kpi-card,
+.funnel-panel,
+.waffle-stage,
+.verdict-copy,
+.verdict-visual,
+.chart-panel,
+.process-card,
+.faq-item,
+.masthead-left {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mono {
@@ -50,9 +75,11 @@ html, body {
 .neg { color: var(--neg); }
 
 .shell {
+  width: 100%;
   max-width: 1220px;
   margin: 0 auto;
   padding: 0 20px 56px;
+  overflow-x: clip;
 }
 
 /* Top Utility Bar */
@@ -461,7 +488,7 @@ html, body {
 
 @media (max-width: 980px) {
   .pulse-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1417,7 +1444,7 @@ tr.issuer-drawer-row td {
 
 @media (max-width: 980px) {
   .microscope-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .zoom-bridge {
     flex-direction: row;
@@ -1457,7 +1484,7 @@ tr.issuer-drawer-row td {
 
 @media (max-width: 920px) {
   .hero-top, .verdict-grid, .charts-grid, .hero-kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .masthead {
     padding: 24px 0 20px;
