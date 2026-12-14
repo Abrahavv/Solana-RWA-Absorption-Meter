@@ -480,6 +480,199 @@ function renderVerdictChart(data) {
   host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Solana RWA issuer breakdown">${segs}${legend}</svg>`;
 }
 
+function renderSankeyFlow(data) {
+  const host = document.getElementById('sankey-chart');
+  const kpiHost = document.getElementById('sankey-kpis');
+  const titleEl = document.getElementById('sankey-title');
+  const pillEl = document.getElementById('sankey-mode-pill');
+  if (!host || !kpiHost) return;
+
+  const isStock = state.mode === 'stock';
+  const g = data.global;
+  const total = isStock ? g.totalSolanaMarketCapUsd : g.totalSolanaVolume24hUsd;
+  if (titleEl) {
+    titleEl.textContent = isStock
+      ? 'Solana RWA Capital Flow (All-Time Circulating Mcap)'
+      : 'Solana RWA Capital Flow (24H DEX Volume)';
+  }
+  if (pillEl) {
+    pillEl.textContent = isStock
+      ? `${g.stockAbsorptionPct.toFixed(1)}% Global Share`
+      : `${g.absorptionPct.toFixed(1)}% Global Share`;
+  }
+  if (!(total > 0)) {
+    host.innerHTML = '';
+    return;
+  }
+
+  // Left nodes: SPL Issuers (exact sum === total)
+  const rawLeft = (data.issuerBreakdown || [])
+    .map((x) => ({
+      label: x.issuer,
+      val: isStock ? x.marketCapUsd : x.volume24hUsd,
+      sub: `${x.activeMints} mints`,
+    }))
+    .filter((x) => x.val > 0)
+    .sort((a, b) => b.val - a.val);
+
+  const leftNodes = rawLeft.slice(0, 5);
+  if (rawLeft.length > 5) {
+    const restVal = rawLeft.slice(5).reduce((s, x) => s + x.val, 0);
+    if (restVal / total >= 0.001) {
+      leftNodes.push({ label: 'Other Issuers', val: restVal, sub: `${rawLeft.length - 5} issuers` });
+    }
+  }
+
+  // Right nodes: Asset Categories (exact sum === total)
+  const catNames = { stock: 'Equities & Pre-IPO', etf: 'ETFs & Indices', commodity: 'Commodities (Gold/Silver)' };
+  const catMap = new Map();
+  for (const a of data.assets || []) {
+    const val = isStock ? a.solanaMarketCapUsd : a.solanaVolume24hUsd;
+    if (!(val > 0)) continue;
+    const key = a.category || 'other';
+    const prev = catMap.get(key) || { label: catNames[key] || key, val: 0, count: 0 };
+    prev.val += val;
+    prev.count += 1;
+    catMap.set(key, prev);
+  }
+  const rightNodes = [...catMap.values()]
+    .sort((a, b) => b.val - a.val)
+    .map((c) => ({ label: c.label, val: c.val, sub: `${c.count} RWAs` }));
+
+  const topIssuer = leftNodes[0];
+  const topCat = rightNodes[0];
+  kpiHost.innerHTML = `
+    <div class="sankey-kpi">
+      <span class="sankey-kpi-val mono">${topIssuer ? fmtUsd(topIssuer.val) : '--'}</span>
+      <span class="sankey-kpi-label">${topIssuer ? `Top Issuer: ${escHtml(topIssuer.label)} (${((topIssuer.val / total) * 100).toFixed(1)}%)` : 'Top Issuer'}</span>
+    </div>
+    <div class="sankey-kpi">
+      <span class="sankey-kpi-val accent mono">${fmtUsd(total)}</span>
+      <span class="sankey-kpi-label">${isStock ? 'Total Solana Circulating RWA Mcap' : 'Total Solana 24H RWA DEX Volume'}</span>
+    </div>
+    <div class="sankey-kpi">
+      <span class="sankey-kpi-val mono">${topCat ? `${((topCat.val / total) * 100).toFixed(1)}%` : '--'}</span>
+      <span class="sankey-kpi-label">${topCat ? `${escHtml(topCat.label)} (${fmtUsd(topCat.val)})` : 'Dominant Category'}</span>
+    </div>`;
+
+  const W = 920;
+  const H = 340;
+  const topY = 44;
+  const plotH = 266;
+  const barW = 16;
+  const leftX = 186;
+  const midX = 452;
+  const rightX = 718;
+
+  const issuerColors = {
+    xStocks: '#14F195',
+    Backpack: '#38bdf8',
+    PreStocks: '#f59e0b',
+    Ondo: '#a78bfa',
+    Paxos: '#fb7185',
+    Tether: '#eab308',
+    'Other Issuers': '#64748b',
+  };
+  const catColors = ['#14F195', '#38bdf8', '#f59e0b', '#a78bfa'];
+
+  function layoutColumn(nodes, gap, minH) {
+    const count = nodes.length;
+    const totalGap = Math.max(0, count - 1) * gap;
+    const availH = Math.max(40, plotH - totalGap);
+    const rawH = nodes.map((n) => Math.max(minH, (n.val / total) * availH));
+    const sumRaw = rawH.reduce((s, v) => s + v, 0) || 1;
+    const scale = availH / sumRaw;
+    let y = topY;
+    return nodes.map((n, idx) => {
+      const h = rawH[idx] * scale;
+      const out = { ...n, y, h, pct: (n.val / total) * 100 };
+      y += h + gap;
+      return out;
+    });
+  }
+
+  const leftLayout = layoutColumn(leftNodes, 12, 18);
+  const rightLayout = layoutColumn(rightNodes, 16, 22);
+
+  const centerH = plotH - 16;
+  const centerY = topY + 8;
+
+  function ribbonPath(x1, y1Top, y1Bot, x2, y2Top, y2Bot) {
+    const mx = ((x1 + x2) / 2).toFixed(1);
+    return `M${x1},${y1Top.toFixed(1)} C${mx},${y1Top.toFixed(1)} ${mx},${y2Top.toFixed(1)} ${x2},${y2Top.toFixed(1)} L${x2},${y2Bot.toFixed(1)} C${mx},${y2Bot.toFixed(1)} ${mx},${y1Bot.toFixed(1)} ${x1},${y1Bot.toFixed(1)} Z`;
+  }
+
+  let curMidL = centerY;
+  const leftRibbons = leftLayout
+    .map((n) => {
+      const sliceH = Math.max(2, (n.val / total) * centerH);
+      const yMidTop = curMidL;
+      const yMidBot = Math.min(centerY + centerH, curMidL + sliceH);
+      curMidL = yMidBot;
+      const col = issuerColors[n.label] || '#64748b';
+      const d = ribbonPath(leftX + barW, n.y, n.y + n.h, midX, yMidTop, yMidBot);
+      const tip = `${n.label}: ${fmtUsd(n.val)} (${n.pct.toFixed(1)}%) · ${n.sub}`;
+      return `<path class="sankey-ribbon" d="${d}" fill="${col}" fill-opacity="0.26"><title>${escHtml(tip)}</title></path>`;
+    })
+    .join('');
+
+  let curMidR = centerY;
+  const rightRibbons = rightLayout
+    .map((n, idx) => {
+      const sliceH = Math.max(2, (n.val / total) * centerH);
+      const yMidTop = curMidR;
+      const yMidBot = Math.min(centerY + centerH, curMidR + sliceH);
+      curMidR = yMidBot;
+      const col = catColors[idx % catColors.length];
+      const d = ribbonPath(midX + barW, yMidTop, yMidBot, rightX, n.y, n.y + n.h);
+      const tip = `${n.label}: ${fmtUsd(n.val)} (${n.pct.toFixed(1)}%) · ${n.sub}`;
+      return `<path class="sankey-ribbon" d="${d}" fill="${col}" fill-opacity="0.30"><title>${escHtml(tip)}</title></path>`;
+    })
+    .join('');
+
+  const leftBars = leftLayout
+    .map((n) => {
+      const col = issuerColors[n.label] || '#64748b';
+      const cy = n.y + n.h / 2;
+      const twoLine = n.h >= 28;
+      const labelSvg = twoLine
+        ? `<text x="${leftX - 12}" y="${(cy - 3).toFixed(1)}" text-anchor="end" fill="#ffffff" font-size="12.5" font-weight="600" font-family="Inter,system-ui,sans-serif">${escHtml(n.label)}</text>
+           <text x="${leftX - 12}" y="${(cy + 12).toFixed(1)}" text-anchor="end" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">${fmtUsd(n.val)} · ${n.pct.toFixed(1)}%</text>`
+        : `<text x="${leftX - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="#ffffff" font-size="11.5" font-weight="600" font-family="Inter,system-ui,sans-serif">${escHtml(n.label)} <tspan fill="#8b929e" font-size="10.5" font-family="JetBrains Mono,monospace">${n.pct.toFixed(1)}%</tspan></text>`;
+      return `
+        <rect x="${leftX}" y="${n.y.toFixed(1)}" width="${barW}" height="${n.h.toFixed(1)}" rx="4" fill="${col}"><title>${escHtml(`${n.label}: ${fmtUsd(n.val)}`)}</title></rect>
+        ${labelSvg}`;
+    })
+    .join('');
+
+  const rightBars = rightLayout
+    .map((n, idx) => {
+      const col = catColors[idx % catColors.length];
+      const cy = n.y + n.h / 2;
+      const twoLine = n.h >= 28;
+      const labelSvg = twoLine
+        ? `<text x="${rightX + barW + 12}" y="${(cy - 3).toFixed(1)}" text-anchor="start" fill="#ffffff" font-size="12.5" font-weight="600" font-family="Inter,system-ui,sans-serif">${escHtml(n.label)}</text>
+           <text x="${rightX + barW + 12}" y="${(cy + 12).toFixed(1)}" text-anchor="start" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">${fmtUsd(n.val)} · ${n.pct.toFixed(1)}%</text>`
+        : `<text x="${rightX + barW + 12}" y="${(cy + 4).toFixed(1)}" text-anchor="start" fill="#ffffff" font-size="11.5" font-weight="600" font-family="Inter,system-ui,sans-serif">${escHtml(n.label)} <tspan fill="#8b929e" font-size="10.5" font-family="JetBrains Mono,monospace">${n.pct.toFixed(1)}%</tspan></text>`;
+      return `
+        <rect x="${rightX}" y="${n.y.toFixed(1)}" width="${barW}" height="${n.h.toFixed(1)}" rx="4" fill="${col}"><title>${escHtml(`${n.label}: ${fmtUsd(n.val)}`)}</title></rect>
+        ${labelSvg}`;
+    })
+    .join('');
+
+  host.innerHTML = `
+  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Solana RWA capital flow Sankey from SPL issuers to asset classes">
+    <text x="${leftX}" y="20" text-anchor="end" fill="#8b929e" font-size="10.5" letter-spacing="1.2" font-family="JetBrains Mono,monospace">SPL ISSUERS</text>
+    <text x="${midX + barW / 2}" y="20" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="600" letter-spacing="0.8" font-family="JetBrains Mono,monospace">SOLANA ONCHAIN · ${fmtUsd(total)}</text>
+    <text x="${rightX + barW}" y="20" text-anchor="start" fill="#8b929e" font-size="10.5" letter-spacing="1.2" font-family="JetBrains Mono,monospace">ASSET CLASSES</text>
+    ${leftRibbons}
+    ${rightRibbons}
+    ${leftBars}
+    <rect x="${midX}" y="${centerY.toFixed(1)}" width="${barW}" height="${centerH.toFixed(1)}" rx="5" fill="#38bdf8"/>
+    ${rightBars}
+  </svg>`;
+}
+
 function getFilteredSortedAssets() {
   if (!state.data) return [];
   const q = state.search.trim().toLowerCase();
@@ -675,6 +868,7 @@ function renderHero(data) {
   renderPulseStrip(data);
   renderFunnelChart(data);
   renderVerdictChart(data);
+  renderSankeyFlow(data);
   renderVolumeThermometer(data);
   renderAbsorptionChart();
 }

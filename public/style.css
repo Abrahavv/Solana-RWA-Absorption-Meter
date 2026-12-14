@@ -56,6 +56,7 @@ code {
 .waffle-stage,
 .verdict-copy,
 .verdict-visual,
+.sankey-panel,
 .chart-panel,
 .process-card,
 .faq-item,
@@ -674,6 +675,83 @@ code {
 
 .btn-primary .icon-x-dark {
   filter: invert(1);
+}
+
+/* Capital Flow Sankey Panel */
+.sankey-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+  margin-bottom: 20px;
+}
+
+.sankey-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sankey-kpi {
+  text-align: center;
+  padding: 0 12px;
+  min-width: 0;
+}
+
+.sankey-kpi + .sankey-kpi {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.sankey-kpi-val {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.sankey-kpi-val.accent {
+  font-size: 30px;
+  color: #14F195;
+}
+
+.sankey-kpi-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sankey-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sankey-scroll svg {
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  display: block;
+}
+
+.pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sankey-ribbon {
+  transition: fill-opacity 0.18s ease;
+  cursor: pointer;
+}
+
+.sankey-ribbon:hover {
+  fill-opacity: 0.54;
 }
 
 /* Charts Grid */
@@ -1517,8 +1595,20 @@ tr.issuer-drawer-row td {
   }
   .logo-solana { height: 14px; }
   .logo-cg { height: 17px; }
-  .hero, .chart-panel {
+  .hero, .chart-panel, .sankey-panel {
     padding: 16px;
+  }
+  .sankey-kpis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .sankey-kpi + .sankey-kpi {
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 10px;
+  }
+  .sankey-kpi-val.accent {
+    font-size: 26px;
   }
   .masthead-title { font-size: 24px; }
   .masthead-sub { font-size: 13.5px; }
