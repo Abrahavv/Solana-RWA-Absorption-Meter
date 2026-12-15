@@ -570,10 +570,34 @@ code {
 }
 
 .bar-fill {
+  width: 0%;
   height: 100%;
   background: #14F195;
   border-radius: 4px;
   transition: width 0.25s ease;
+}
+
+.is-hidden { display: none !important; }
+.c-yellow { color: #F5E727; }
+.c-sky { color: #38bdf8; }
+.c-green { color: #14F195; }
+.sw-yellow { background: #F5E727; }
+.sw-sky { background: #38bdf8; }
+.sw-green { background: #14F195; }
+
+.rpc-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 4px;
+  color: #38bdf8;
+  margin-left: 4px;
+}
+
+.rpc-badge-2022 {
+  border-color: rgba(20, 241, 149, 0.45);
+  color: #14F195;
 }
 
 /* Visual 3-Stage Funnel Panel */
@@ -1200,6 +1224,58 @@ tbody tr:hover { background: var(--bg-hover); }
   }
 }
 
+@media (max-width: 768px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+  table {
+    min-width: 0;
+  }
+  table thead {
+    display: none;
+  }
+  table tbody,
+  table tr.asset-row,
+  table tr.asset-row > td {
+    display: block;
+    width: 100%;
+  }
+  table tr.asset-row {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  table tr.asset-row > td {
+    padding: 4px 0;
+    border: none;
+  }
+  table tr.asset-row > td.right {
+    text-align: left;
+    padding-top: 8px;
+  }
+  .share-cell {
+    min-width: 0;
+  }
+  .mini-track {
+    width: 100%;
+  }
+  .row-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .row-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  tr.issuer-drawer-row,
+  tr.issuer-drawer-row > td {
+    display: block;
+    width: 100%;
+  }
+  tr.issuer-drawer-row td {
+    padding: 10px 14px;
+  }
+}
+
 @media (max-width: 640px) {
   .nav-center {
     order: 3;
@@ -1546,6 +1622,7 @@ tr.issuer-drawer-row td {
   position: fixed;
   bottom: 20px;
   right: 20px;
+  z-index: 60;
   background: var(--text-primary);
   color: var(--bg-canvas);
   font-family: var(--font-mono);
@@ -1569,6 +1646,58 @@ tr.issuer-drawer-row td {
   }
   .masthead-title { font-size: 28px; }
   .index-value { font-size: 44px; }
+}
+
+@media (max-width: 768px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+  table {
+    min-width: 0;
+  }
+  table thead {
+    display: none;
+  }
+  table tbody,
+  table tr.asset-row,
+  table tr.asset-row > td {
+    display: block;
+    width: 100%;
+  }
+  table tr.asset-row {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  table tr.asset-row > td {
+    padding: 4px 0;
+    border: none;
+  }
+  table tr.asset-row > td.right {
+    text-align: left;
+    padding-top: 8px;
+  }
+  .share-cell {
+    min-width: 0;
+  }
+  .mini-track {
+    width: 100%;
+  }
+  .row-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .row-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  tr.issuer-drawer-row,
+  tr.issuer-drawer-row > td {
+    display: block;
+    width: 100%;
+  }
+  tr.issuer-drawer-row td {
+    padding: 10px 14px;
+  }
 }
 
 @media (max-width: 640px) {

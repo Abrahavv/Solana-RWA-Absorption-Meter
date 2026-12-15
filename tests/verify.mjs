@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSETS } from '../lib/assets.mjs';
-import { getAbsorptionData } from '../lib/engine.mjs';
+import { getAbsorptionData, isValidSolanaMint } from '../lib/engine.mjs';
 import { escSvg, renderCardSvg, renderErrorSvg } from '../lib/card.mjs';
 import { createAppServer } from '../server.mjs';
 
@@ -112,19 +112,25 @@ async function main() {
   const port = srv.address().port;
   const base = `http://127.0.0.1:${port}`;
   try {
-    // 8. HTTP 405 Method Not Allowed
+    // 8. HTTP 405 Method Not Allowed & no-store on errors
     const rPost = await fetch(`${base}/api/rwa`, { method: 'POST', body: '{}' });
     assert.equal(rPost.status, 405, `Expected 405 on POST /api/rwa, got ${rPost.status}`);
     assert.ok(rPost.headers.get('allow')?.includes('GET'), 'Missing Allow header on 405');
+    assert.equal(rPost.headers.get('cache-control'), 'no-store', '405 must set Cache-Control: no-store');
     passed++;
 
-    // 9. Query validation 400 & 404 on /api/card.svg
+    // 9. Query validation 400 & 404 on /api/card.svg (never cached)
     const rBadMode = await fetch(`${base}/api/card.svg?mode=evil`);
     assert.equal(rBadMode.status, 400, 'Expected 400 on invalid mode');
+    assert.equal(rBadMode.headers.get('cache-control'), 'no-store', '400 must set Cache-Control: no-store');
     const rBadAsset = await fetch(`${base}/api/card.svg?asset=${encodeURIComponent('<script>')}`);
     assert.equal(rBadAsset.status, 400, 'Expected 400 on invalid asset chars');
     const rMissingAsset = await fetch(`${base}/api/card.svg?asset=nonexistent_rwa_999`);
     assert.equal(rMissingAsset.status, 404, 'Expected 404 on unknown asset');
+    assert.equal(rMissingAsset.headers.get('cache-control'), 'no-store', '404 must set Cache-Control: no-store');
+    const rHeadErr = await fetch(`${base}/api/card.svg?mode=evil`, { method: 'HEAD' });
+    assert.equal(rHeadErr.status, 400);
+    assert.equal((await rHeadErr.text()).length, 0, 'HEAD error must not send body');
     passed++;
 
     // 10. Malformed URI -> 400, Path Traversal -> 403/404, Security/CSP headers
@@ -134,7 +140,9 @@ async function main() {
     assert.ok([403, 404].includes(rTraversal.status), `Traversal returned ${rTraversal.status}`);
     const rHome = await fetch(`${base}/`);
     assert.equal(rHome.status, 200);
-    assert.ok(rHome.headers.get('content-security-policy')?.includes("script-src 'self'"), 'Missing strict CSP');
+    const homeCsp = rHome.headers.get('content-security-policy') || '';
+    assert.ok(homeCsp.includes("script-src 'self'"), 'Missing strict script-src CSP');
+    assert.ok(!homeCsp.includes('unsafe-inline'), 'CSP must not allow unsafe-inline');
     assert.equal(rHome.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(rHome.headers.get('x-frame-options'), 'DENY');
     passed++;
@@ -142,18 +150,20 @@ async function main() {
     await new Promise((resolve) => srv.close(resolve));
   }
 
-  // 11. Frontend clickable CoinGecko attribution & CSP/XSS hygiene
+  // 11. Frontend clickable CoinGecko attribution & zero-unsafe-inline CSP/XSS hygiene
   const indexHtml = await fs.readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const cgLinks = indexHtml.match(/href="https:\/\/www\.coingecko\.com\/en\/api"/g) || [];
   assert.ok(cgLinks.length >= 2, `Expected >=2 clickable CoinGecko API links, got ${cgLinks.length}`);
+  assert.ok(!indexHtml.includes('style="'), 'Inline style= attribute in index.html violates strict CSP');
   const appJs = await fs.readFile(path.join(ROOT, 'public', 'app.js'), 'utf8');
   assert.ok(!appJs.includes('onerror='), 'Inline onerror= violates strict CSP');
+  assert.ok(!appJs.includes('style="'), 'Inline style= attribute in app.js violates strict CSP');
   assert.ok(appJs.includes('function escHtml('), 'Missing escHtml sanitizer in app.js');
   passed++;
 
-  // 12. Zero secret leaks & clean .env.example
+  // 12. Zero secret leaks & valid .env.example
   const envExample = await fs.readFile(path.join(ROOT, '.env.example'), 'utf8');
-  assert.ok(!envExample.includes('SOLANA_RPC_URL'), 'Stale SOLANA_RPC_URL still in .env.example');
+  assert.ok(envExample.includes('COINGECKO_API_KEY='), 'Missing COINGECKO_API_KEY in .env.example');
   const files = await scanFiles(ROOT, ['.js', '.mjs', '.html', '.css', '.json', '.md', '.example']);
   for (const f of files) {
     const content = await fs.readFile(f, 'utf8');
@@ -169,14 +179,42 @@ async function main() {
   assert.ok(!data.methodology.includes('volume24hUsd >'), 'Methodology must be editorial prose, not raw code');
   passed++;
 
-  // 14. Solana-Native flag consistency with 100% stock absorption
+  // 14. Solana-Native flag consistency & coverage telemetry
   for (const a of data.assets) {
     assert.strictEqual(a.solanaNative, a.stockAbsorptionPct >= 99.99, `solanaNative mismatch for ${a.ticker}`);
+  }
+  assert.ok(data.global.coverage?.onchainBatchesOk >= Math.ceil(data.global.coverage.onchainBatchesTotal * 0.9), 'Onchain batch coverage below 90%');
+  const vercelCfg = await fs.readFile(path.join(ROOT, 'vercel.json'), 'utf8');
+  assert.ok(!vercelCfg.includes('s-maxage=300'), 'vercel.json must not force s-maxage on /api/* errors');
+  assert.ok(!vercelCfg.includes('unsafe-inline'), 'vercel.json CSP must not allow unsafe-inline');
+  passed++;
+
+  // 15. Exact 32-byte Base58 Solana PublicKey decoder (positive & negative cases)
+  for (const a of data.assets) {
+    for (const iss of a.issuers) {
+      assert.ok(isValidSolanaMint(iss.mint), `Invalid 32-byte Base58 mint for ${a.ticker}: ${iss.mint}`);
+    }
+  }
+  assert.equal(isValidSolanaMint('not-a-valid-mint'), false);
+  assert.equal(isValidSolanaMint('0OIl'.repeat(10)), false);
+  assert.equal(isValidSolanaMint('1'.repeat(31)), false);
+  assert.equal(isValidSolanaMint('1'.repeat(33)), false);
+  passed++;
+
+  // 16. Direct Solana mainnet-beta RPC telemetry & dynamic decimals check
+  assert.equal(data.global.solanaRpc?.cluster, 'mainnet-beta', 'Expected mainnet-beta cluster metadata');
+  const rpcVerifiedIssuers = data.assets.flatMap((a) => a.issuers).filter((i) => i.rpcVerified);
+  if (data.global.solanaRpc?.rpcVerified) {
+    assert.ok(rpcVerifiedIssuers.length > 0, 'rpcVerified true but 0 issuers tagged');
+    for (const iss of rpcVerifiedIssuers) {
+      assert.ok(['SPL Token', 'Token-2022', 'SPL'].includes(iss.tokenProgram), `Unexpected tokenProgram ${iss.tokenProgram}`);
+      assert.ok(Number.isInteger(iss.decimals) && iss.decimals >= 0 && iss.decimals <= 18, `Invalid decimals ${iss.decimals}`);
+    }
   }
   passed++;
 
   console.log(
-    `VERIFY_PASS (${passed}/14): assets=${data.assets.length} mints=${totalMints} universe=${data.global.universeAssetCount} zeroPrices=0 tied100=${tied100} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
+    `VERIFY_PASS (${passed}/16): assets=${data.assets.length} mints=${totalMints} universe=${data.global.universeAssetCount} rpcVerified=${rpcVerifiedIssuers.length} zeroPrices=0 tied100=${tied100} solVol=$${(data.global.totalSolanaVolume24hUsd / 1e6).toFixed(2)}M solCircMcap=$${(data.global.totalSolanaMarketCapUsd / 1e6).toFixed(2)}M leaks=0`
   );
 }
 

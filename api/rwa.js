@@ -3,6 +3,7 @@ import { getAbsorptionData } from '../lib/engine.mjs';
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
+    res.setHeader('Cache-Control', 'no-store');
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
@@ -18,6 +19,11 @@ export default async function handler(req, res) {
     }
     res.status(200).send(JSON.stringify(data));
   } catch {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'HEAD') {
+      res.status(503).end();
+      return;
+    }
     res.status(503).json({ error: 'Upstream market feed temporarily unavailable' });
   }
 }

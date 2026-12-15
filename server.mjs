@@ -11,7 +11,7 @@ const PORT = Number(process.env.PORT || 3000);
 const ASSET_RE = /^[a-z0-9._-]{1,64}$/i;
 
 const CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://coin-images.coingecko.com https://assets.coingecko.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+  "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://coin-images.coingecko.com https://assets.coingecko.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 const SEC_HEADERS = {
   'x-content-type-options': 'nosniff',
@@ -47,14 +47,22 @@ const MIME = {
 await loadEnv();
 
 export function createAppServer() {
-  return http.createServer(async (req, res) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+  const srv = http.createServer(async (req, res) => {
+    const isHead = req.method === 'HEAD';
+    if (req.method !== 'GET' && !isHead) {
       res.writeHead(405, {
         ...SEC_HEADERS,
         allow: 'GET, HEAD',
+        'cache-control': 'no-store',
         'content-type': 'application/json; charset=utf-8',
       });
       res.end(JSON.stringify({ error: 'Method not allowed' }));
+      return;
+    }
+
+    if ((req.url || '').length > 2048) {
+      res.writeHead(414, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' });
+      res.end(isHead ? undefined : JSON.stringify({ error: 'Request URI too long' }));
       return;
     }
 
@@ -62,8 +70,8 @@ export function createAppServer() {
     try {
       url = new URL(req.url || '/', 'http://localhost');
     } catch {
-      res.writeHead(400, { ...SEC_HEADERS, 'content-type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: 'Malformed request URL' }));
+      res.writeHead(400, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' });
+      res.end(isHead ? undefined : JSON.stringify({ error: 'Malformed request URL' }));
       return;
     }
 
@@ -82,23 +90,23 @@ export function createAppServer() {
       if (url.pathname === '/api/card.svg') {
         const rawMode = url.searchParams.get('mode') || 'flow';
         if (rawMode !== 'flow' && rawMode !== 'stock') {
-          res.writeHead(400, { ...SEC_HEADERS, 'content-type': 'image/svg+xml; charset=utf-8' });
-          res.end(renderErrorSvg('Invalid mode parameter (expected flow or stock)'));
+          res.writeHead(400, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'image/svg+xml; charset=utf-8' });
+          res.end(isHead ? undefined : renderErrorSvg('Invalid mode parameter (expected flow or stock)'));
           return;
         }
         const rawAsset = url.searchParams.has('asset') && url.searchParams.get('asset') !== ''
           ? url.searchParams.get('asset')
           : null;
         if (rawAsset !== null && !ASSET_RE.test(rawAsset)) {
-          res.writeHead(400, { ...SEC_HEADERS, 'content-type': 'image/svg+xml; charset=utf-8' });
-          res.end(renderErrorSvg('Invalid asset parameter'));
+          res.writeHead(400, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'image/svg+xml; charset=utf-8' });
+          res.end(isHead ? undefined : renderErrorSvg('Invalid asset parameter'));
           return;
         }
 
         const data = await getAbsorptionData(process.env.COINGECKO_API_KEY);
         if (rawAsset !== null && !findAsset(data, rawAsset)) {
-          res.writeHead(404, { ...SEC_HEADERS, 'content-type': 'image/svg+xml; charset=utf-8' });
-          res.end(renderErrorSvg('Requested RWA asset not found'));
+          res.writeHead(404, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'image/svg+xml; charset=utf-8' });
+          res.end(isHead ? undefined : renderErrorSvg('Requested RWA asset not found'));
           return;
         }
 
@@ -108,7 +116,7 @@ export function createAppServer() {
           'content-type': 'image/svg+xml; charset=utf-8',
           'cache-control': 'public, s-maxage=300, stale-while-revalidate=60',
         });
-        res.end(req.method === 'HEAD' ? undefined : svg);
+        res.end(isHead ? undefined : svg);
         return;
       }
 
@@ -152,18 +160,31 @@ export function createAppServer() {
       res.end(req.method === 'HEAD' ? undefined : content);
     } catch (err) {
       if (err?.code === 'ENOENT') {
-        res.writeHead(404, { ...SEC_HEADERS, 'content-type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error: 'Not found' }));
+        res.writeHead(404, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' });
+        res.end(isHead ? undefined : JSON.stringify({ error: 'Not found' }));
         return;
       }
-      res.writeHead(503, { ...SEC_HEADERS, 'content-type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: 'Upstream service temporarily unavailable' }));
+      res.writeHead(503, { ...SEC_HEADERS, 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' });
+      res.end(isHead ? undefined : JSON.stringify({ error: 'Upstream service temporarily unavailable' }));
     }
   });
+  srv.requestTimeout = 30_000;
+  srv.headersTimeout = 15_000;
+  srv.keepAliveTimeout = 5_000;
+  return srv;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createAppServer();
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled rejection:', reason instanceof Error ? reason.message : 'unknown');
+  });
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5_000).unref();
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
   server.listen(PORT, () => {
     console.log(`Solana RWA Absorption Meter running at http://localhost:${PORT}`);
   });

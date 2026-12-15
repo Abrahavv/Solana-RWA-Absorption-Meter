@@ -1,9 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isValidSolanaMint } from '../lib/engine.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CG_BASE = 'https://pro-api.coingecko.com/api/v3';
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 
 // Commodity ETPs & underlying bullion classified under Commodities in /rwas/markets
 const COMMODITY_CATEGORY_IDS = new Set([
@@ -33,10 +35,20 @@ async function loadApiKey() {
   return m[1].trim().replace(/^['"]|['"]$/g, '');
 }
 
-async function fetchJsonChecked(url, headers) {
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
-  if (!res.ok) throw new Error(`CoinGecko HTTP ${res.status}`);
-  return res.json();
+async function fetchJsonChecked(url, headers, maxAttempts = 3) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+    if (res.ok) return res.json();
+    if (!RETRYABLE_STATUS.has(res.status) || attempt === maxAttempts - 1) {
+      throw new Error(`CoinGecko HTTP ${res.status}`);
+    }
+    const retryAfter = Number(res.headers.get('retry-after'));
+    const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(retryAfter * 1000, 5000)
+      : 400 * (2 ** attempt);
+    await new Promise((r) => setTimeout(r, waitMs));
+  }
+  throw new Error('CoinGecko request failed');
 }
 
 function detectIssuer(coinId) {
@@ -82,7 +94,7 @@ async function main() {
   const bySymbol = new Map();
   for (const c of coins) {
     const mint = c?.platforms?.solana;
-    if (!mint) continue;
+    if (!mint || !isValidSolanaMint(mint)) continue;
     let issuer = detectIssuer(c.id);
     let baseSym = issuer ? normalizeBaseSymbol(c.symbol, issuer) : null;
     if (!issuer && COMMODITY_COIN_MAP.has(c.id)) {

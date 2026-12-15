@@ -13,6 +13,48 @@ let toastTimer = null;
 let modalSeq = 0;
 let cardFetchCtrl = null;
 
+function syncUrlState() {
+  try {
+    const params = new URLSearchParams();
+    if (state.mode !== 'flow') params.set('mode', state.mode);
+    if (state.category !== 'all') params.set('cat', state.category);
+    if (state.sort !== 'vol') params.set('sort', state.sort);
+    if (state.search.trim()) params.set('q', state.search.trim());
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+  } catch {
+    // Ignore history API restrictions in sandboxed iframes
+  }
+}
+
+function hydrateStateFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const m = params.get('mode');
+  if (m === 'flow' || m === 'stock') state.mode = m;
+  const c = params.get('cat');
+  if (c === 'all' || c === 'stock' || c === 'etf' || c === 'commodity') state.category = c;
+  const s = params.get('sort');
+  if (s === 'vol' || s === 'absorption' || s === 'liq' || s === 'mcap') state.sort = s;
+  const q = params.get('q');
+  if (q) state.search = q.slice(0, 64);
+
+  document.querySelectorAll('.mode-btn').forEach((b) => {
+    const active = b.dataset.mode === state.mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.filter-btn').forEach((b) => {
+    const active = b.dataset.cat === state.category;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const sortEl = document.getElementById('sort-select');
+  if (sortEl) sortEl.value = state.sort;
+  const searchEl = document.getElementById('search-input');
+  if (searchEl) searchEl.value = state.search;
+}
+
 function escHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -239,7 +281,7 @@ function renderPulseStrip(data) {
   if (actTitle) actTitle.textContent = isStock ? 'Largest Solana RWA Mcap' : 'Most Active on Solana';
 
   if (isStock) {
-    deltaEl.textContent = `${g.stockAbsorptionPct.toFixed(1)}% Global`;
+    deltaEl.textContent = `${g.stockAbsorptionPct.toFixed(1)}% Cohort`;
     deltaEl.className = 'pulse-delta mono pos';
 
     const issuers = [...(data.issuerBreakdown || [])]
@@ -388,37 +430,37 @@ function renderFunnelChart(data) {
   <div class="microscope-grid" role="img" aria-label="3-stage cascade from ~$900T World Real and Financial Assets to Global Tokenized RWAs and Solana Onchain Capture">
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#F5E727">01 · WORLD REAL &amp; FINANCIAL ASSETS</span>
+        <span class="waffle-title c-yellow">01 · WORLD REAL &amp; FINANCIAL ASSETS</span>
         <span class="waffle-total">~$900T</span>
       </div>
       <div class="waffle-matrix">${stage1Cells}</div>
       <div class="waffle-legend">
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#F5E727"></span>Untokenized (~$900T-$1000T): ${(100 - tokenizedOfWorldPct).toFixed(4)}%</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Tokenized: ${fmtUsd(tokenizedMcap)} (${tokenizedOfWorldPct.toFixed(4)}%)</span>
+        <span class="waffle-legend-item"><span class="w-swatch sw-yellow"></span>Untokenized (~$900T-$1000T): ${(100 - tokenizedOfWorldPct).toFixed(4)}%</span>
+        <span class="waffle-legend-item"><span class="w-swatch sw-sky"></span>Tokenized: ${fmtUsd(tokenizedMcap)} (${tokenizedOfWorldPct.toFixed(4)}%)</span>
       </div>
     </div>
 
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#38bdf8">02 · GLOBAL TOKENIZED RWAs (${tokenizedCount})</span>
+        <span class="waffle-title c-sky">02 · GLOBAL TOKENIZED RWAs (${tokenizedCount})</span>
         <span class="waffle-total">${fmtUsd(univMetric)}</span>
       </div>
       <div class="waffle-matrix">${stage2Cells}</div>
       <div class="waffle-legend">
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>On Solana: ${solCount} RWAs (${solCountPct.toFixed(1)}%)</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#38bdf8"></span>Other Chains: ${otherChainCount}</span>
+        <span class="waffle-legend-item"><span class="w-swatch sw-green"></span>On Solana: ${solCount} RWAs (${solCountPct.toFixed(1)}%)</span>
+        <span class="waffle-legend-item"><span class="w-swatch sw-sky"></span>Other Chains: ${otherChainCount}</span>
       </div>
     </div>
 
     <div class="waffle-stage">
       <div class="waffle-head">
-        <span class="waffle-title" style="color:#14F195">03 · RWA IN SOLANA (${solCount})</span>
+        <span class="waffle-title c-green">03 · RWA IN SOLANA (${solCount})</span>
         <span class="waffle-total">${fmtUsd(solMetric)}</span>
       </div>
       <div class="waffle-matrix">${stage3Cells}</div>
       <div class="waffle-legend">
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${fmtUsd(solMetric)} ${isStock ? 'Mcap' : '24h Vol'} (${solOfGlobalPct.toFixed(2)}% Global)</span>
-        <span class="waffle-legend-item"><span class="w-swatch" style="background:#14F195"></span>${g.activeIssuersCount}/${g.catalogMintsCount || 501} Active SPL Mints</span>
+        <span class="waffle-legend-item"><span class="w-swatch sw-green"></span>${fmtUsd(solMetric)} ${isStock ? 'Mcap' : '24h Vol'} (${solOfGlobalPct.toFixed(2)}% All RWAs)</span>
+        <span class="waffle-legend-item"><span class="w-swatch sw-green"></span>${g.activeIssuersCount}/${g.catalogMintsCount || 501} Active SPL Mints</span>
       </div>
     </div>
   </div>`;
@@ -497,8 +539,8 @@ function renderSankeyFlow(data) {
   }
   if (pillEl) {
     pillEl.textContent = isStock
-      ? `${g.stockAbsorptionPct.toFixed(1)}% Global Share`
-      : `${g.absorptionPct.toFixed(1)}% Global Share`;
+      ? `${g.stockAbsorptionPct.toFixed(1)}% Tracked Cohort`
+      : `${g.absorptionPct.toFixed(1)}% Tracked Cohort`;
   }
   if (!(total > 0)) {
     host.innerHTML = '';
@@ -555,7 +597,7 @@ function renderSankeyFlow(data) {
       <span class="sankey-kpi-label">${topCat ? `${escHtml(topCat.label)} (${fmtUsd(topCat.val)})` : 'Dominant Category'}</span>
     </div>`;
 
-  const W = 920;
+  const W = 960;
   const H = 340;
   const topY = 44;
   const plotH = 266;
@@ -697,17 +739,19 @@ function renderAbsorptionChart() {
   if (!state.data || !host) return;
   const isStock = state.mode === 'stock';
   const filtered = getFilteredSortedAssets();
-  const sorted = [...filtered]
-    .sort((a, b) =>
-      isStock
-        ? b.solanaMarketCapUsd - a.solanaMarketCapUsd
-        : b.solanaVolume24hUsd - a.solanaVolume24hUsd || b.solanaLiquidityUsd - a.solanaLiquidityUsd
-    )
-    .slice(0, 15);
+  const useLiq = state.sort === 'liq';
+  const useMcap = state.sort === 'mcap' || (isStock && state.sort === 'vol');
+  const usePct = state.sort === 'absorption';
+  const sorted = filtered.slice(0, 15);
 
-  document.getElementById('chart-absorption-title').textContent = isStock
-    ? 'Top Solana Onchain RWA Market Cap (All-Time)'
-    : 'Top Solana RWA 24H DEX Volume & Share';
+  const chartTitle = useLiq
+    ? 'Top Solana RWA Real DEX Liquidity'
+    : usePct
+      ? (isStock ? 'Top Solana Onchain Mcap Share (%)' : 'Top Solana 24H Volume Share (%)')
+      : useMcap
+        ? 'Top Solana Onchain RWA Market Cap (All-Time)'
+        : 'Top Solana RWA 24H DEX Volume & Share';
+  document.getElementById('chart-absorption-title').textContent = chartTitle;
   document.getElementById('chart-count-pill').textContent = `Top ${sorted.length} of ${filtered.length}`;
 
   const rowH = 26;
@@ -717,17 +761,25 @@ function renderAbsorptionChart() {
   const barX = labelW + 8;
   const barMaxW = 376;
   const height = padTop + sorted.length * rowH + 6;
-  const maxVal = isStock
-    ? Math.max(1, ...sorted.map((a) => a.solanaMarketCapUsd))
-    : Math.max(1, ...sorted.map((a) => a.solanaVolume24hUsd));
+  const getMetric = (a) => {
+    if (useLiq) return a.solanaLiquidityUsd;
+    if (usePct) return isStock ? a.stockAbsorptionPct : a.absorptionPct;
+    if (useMcap) return a.solanaMarketCapUsd;
+    return a.solanaVolume24hUsd;
+  };
+  const maxVal = usePct ? 100 : Math.max(1, ...sorted.map(getMetric));
 
   const rowsSvg = sorted
     .map((a, idx) => {
       const y = padTop + idx * rowH;
       const pct = isStock ? a.stockAbsorptionPct : a.absorptionPct;
-      const metricVal = isStock ? a.solanaMarketCapUsd : a.solanaVolume24hUsd;
+      const metricVal = getMetric(a);
       const w = Math.max(metricVal > 0 ? 3 : 0, (metricVal / maxVal) * barMaxW);
-      const col1Text = isStock ? fmtUsd(a.solanaMarketCapUsd) : fmtUsd(a.solanaVolume24hUsd);
+      const col1Text = useLiq
+        ? fmtUsd(a.solanaLiquidityUsd)
+        : useMcap
+          ? fmtUsd(a.solanaMarketCapUsd)
+          : fmtUsd(a.solanaVolume24hUsd);
       const col2Text = isStock ? `${pct.toFixed(0)}% RWA` : `${pct.toFixed(1)}% share`;
       const barColor = a.untapped ? '#565d6a' : '#14F195';
       const tip = `${a.ticker} (${a.name}): ${isStock ? `${fmtUsd(a.solanaMarketCapUsd)} Solana Mcap (${pct.toFixed(1)}% of Global RWA)` : `${fmtUsd(a.solanaVolume24hUsd)} Solana 24h Vol (${pct.toFixed(2)}% global share)`} — Click to inspect issuers`;
@@ -792,7 +844,7 @@ function renderVolumeThermometer(data) {
   <svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Solana 24h RWA volume thermometer">
     <text x="${trackX}" y="30" fill="#8b929e" font-size="11" font-family="JetBrains Mono,monospace">SOLANA 24H RWA DEX VOLUME</text>
     <text x="${trackX}" y="74" fill="#ffffff" font-size="40" font-weight="700" font-family="JetBrains Mono,monospace">${fmtUsd(vol)}</text>
-    <text x="${trackX + trackW}" y="70" text-anchor="end" fill="#8b929e" font-size="12" font-family="JetBrains Mono,monospace">${data.global.absorptionPct.toFixed(2)}% global</text>
+    <text x="${trackX + trackW}" y="70" text-anchor="end" fill="#8b929e" font-size="12" font-family="JetBrains Mono,monospace">${data.global.absorptionPct.toFixed(2)}% cohort</text>
     <rect x="${trackX}" y="${trackY}" width="${trackW}" height="16" rx="8" fill="#181c24" stroke="#2c323e" stroke-width="1"/>
     ${fillW > 0 ? `<rect x="${trackX}" y="${trackY}" width="${fillW}" height="16" rx="8" fill="#14F195"/><circle cx="${trackX + fillW}" cy="${trackY + 8}" r="5" fill="#07080a" stroke="#14F195" stroke-width="2.5"/>` : ''}
     ${ticksSvg}
@@ -879,10 +931,13 @@ function renderIssuerDrawer(asset) {
       const solscanHref = safeUrl(iss.solscanUrl);
       const poolHref = safeUrl(iss.topPoolUrl);
       const shortMint = `${iss.mint.slice(0, 4)}…${iss.mint.slice(-4)}`;
+      const rpcTag = iss.rpcVerified && iss.tokenProgram
+        ? `<span class="rpc-badge ${iss.tokenProgram === 'Token-2022' ? 'rpc-badge-2022' : ''}" title="Verified directly via Solana mainnet-beta RPC (${iss.decimals ?? '?'} decimals)">${escHtml(iss.tokenProgram)}${iss.decimals !== null ? ` · ${iss.decimals}d` : ''}</span>`
+        : '';
       return `
       <div class="issuer-card">
         <div class="issuer-card-top">
-          <span>${escHtml(iss.issuer)} · ${escHtml(iss.symbol)}</span>
+          <span>${escHtml(iss.issuer)} · ${escHtml(iss.symbol)}${rpcTag}</span>
           <span class="pos">${fmtUsd(iss.liquidityUsd)} Liq</span>
         </div>
         <div class="muted">24h Vol: ${fmtUsd(iss.volume24hUsd)} · Mcap: ${fmtUsd(iss.marketCapUsd)}</div>
@@ -948,7 +1003,7 @@ function renderTable() {
       const imgSrc = safeUrl(a.image);
       const fallbackText = escHtml(a.ticker.slice(0, 3));
       const iconHtml = imgSrc
-        ? `<img class="asset-icon" src="${imgSrc}" alt="${escHtml(a.ticker)}" loading="lazy" /><span class="asset-icon-fallback" style="display:none;">${fallbackText}</span>`
+        ? `<img class="asset-icon" src="${imgSrc}" alt="${escHtml(a.ticker)}" loading="lazy" /><span class="asset-icon-fallback is-hidden">${fallbackText}</span>`
         : `<span class="asset-icon-fallback">${fallbackText}</span>`;
 
       const subMetric = isStock
@@ -985,7 +1040,7 @@ function renderTable() {
         </td>
         <td class="share-cell">
           <span class="share-val mono">${pct.toFixed(2)}%</span>
-          <div class="mini-track"><div class="mini-fill" style="width:${barW}%"></div></div>
+          <div class="mini-track"><div class="mini-fill" data-fill-w="${barW}"></div></div>
           <span class="liq-sub mono">${subMetric}</span>
         </td>
         <td>
@@ -1011,6 +1066,10 @@ function renderTable() {
       </tr>${isExpanded ? renderIssuerDrawer(a) : ''}`;
     })
     .join('');
+
+  tbody.querySelectorAll('.mini-fill[data-fill-w]').forEach((el) => {
+    el.style.width = `${el.dataset.fillW}%`;
+  });
 }
 
 // CSP-compliant delegated image fallback listener
@@ -1019,12 +1078,16 @@ document.getElementById('asset-rows').addEventListener(
   (e) => {
     const img = e.target;
     if (img && img.classList && img.classList.contains('asset-icon')) {
-      img.style.display = 'none';
-      if (img.nextElementSibling) img.nextElementSibling.style.display = 'inline-flex';
+      img.classList.add('is-hidden');
+      if (img.nextElementSibling) img.nextElementSibling.classList.remove('is-hidden');
     }
   },
   true
 );
+
+document.getElementById('modal-img')?.addEventListener('error', () => {
+  showToast('Card preview unavailable — try Live SVG ↗');
+});
 
 document.querySelectorAll('.mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -1035,6 +1098,7 @@ document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.classList.add('active');
     btn.setAttribute('aria-selected', 'true');
     state.mode = btn.dataset.mode;
+    syncUrlState();
     if (state.data) {
       renderHero(state.data);
       renderTable();
@@ -1051,6 +1115,7 @@ document.querySelectorAll('.filter-btn').forEach((btn) => {
     btn.classList.add('active');
     btn.setAttribute('aria-selected', 'true');
     state.category = btn.dataset.cat;
+    syncUrlState();
     renderAbsorptionChart();
     renderTable();
   });
@@ -1058,6 +1123,7 @@ document.querySelectorAll('.filter-btn').forEach((btn) => {
 
 document.getElementById('search-input').addEventListener('input', (e) => {
   state.search = e.target.value;
+  syncUrlState();
   renderAbsorptionChart();
   renderTable();
 });
@@ -1065,6 +1131,7 @@ document.getElementById('search-input').addEventListener('input', (e) => {
 document.getElementById('sort-select').addEventListener('change', (e) => {
   state.sort = e.target.value;
   syncSortAria();
+  syncUrlState();
   renderAbsorptionChart();
   renderTable();
 });
@@ -1074,6 +1141,7 @@ function toggleHeaderSort(th) {
   state.sort = state.sort === key ? 'vol' : key;
   document.getElementById('sort-select').value = state.sort;
   syncSortAria();
+  syncUrlState();
   renderAbsorptionChart();
   renderTable();
 }
@@ -1198,10 +1266,19 @@ async function init() {
     renderTable();
   } catch (err) {
     document.getElementById('app-main')?.classList.remove('is-loading');
-    document.getElementById('editorial-headline').textContent = `Failed to load live data: ${err.message}`;
+    const msg = `Failed to load live data: ${err.message}`;
+    const headlineEl = document.getElementById('editorial-headline');
+    if (headlineEl) headlineEl.textContent = msg;
+    const updatedEl = document.getElementById('updated-at');
+    if (updatedEl) updatedEl.textContent = 'FEED UNAVAILABLE';
+    const tbody = document.getElementById('asset-rows');
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="5" class="loading-cell mono">${escHtml(msg)}</td></tr>`;
+    }
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
+hydrateStateFromUrl();
 init();
